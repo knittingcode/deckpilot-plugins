@@ -236,7 +236,9 @@ between jobs, so `src/runtime.rs` steps with QuickJS's own
   Like `src/clock.rs`, it is the only unsafe code in the plugin besides
   rquickjs. The crate stays `#![deny(unsafe_code)]`.
 - **Every job counts**, whatever it is: a promise reaction, a thenable's
-  resolution or a `queueMicrotask` callback. Past `MAX_JOBS` (100,000) the
+  resolution or a `queueMicrotask` callback. The budget is per phase, as
+  in 0.14.0: `MAX_JOBS` (100,000) while the script's promise settles, and
+  again for what it left queued, so about 200,000 per run at most. Past it the
   run ends as `limit`, "the job budget ran out".
 - **Tests:** `a_promise_that_runs_out_of_jobs_says_so` (unchanged since
   0.14.0) and `microtasks_and_a_self_resolving_thenable_run_out_of_jobs`.
