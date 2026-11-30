@@ -209,7 +209,7 @@ plugin.wasm statically includes the following software, each under its own
 license. The Apache License above applies to this plugin's own code only.
 
 --------------------------------------------------------------------------------
-QuickJS-NG (rquickjs-sys 0.14.0, quickjs/), MIT License:
+QuickJS-NG (rquickjs-sys 0.15.0, quickjs/), MIT License:
 
 The MIT License (MIT)
  
@@ -237,7 +237,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-rquickjs, rquickjs-core and rquickjs-sys 0.14.0, MIT License:
+rquickjs, rquickjs-core and rquickjs-sys 0.15.0, MIT License:
 
 MIT License
 
@@ -263,7 +263,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 --------------------------------------------------------------------------------
-wasi-libc (the libc.a of wasi-sdk 24 that rquickjs-sys 0.14.0 vendors in
+wasi-libc (the libc.a of wasi-sdk 24 that rquickjs-sys 0.15.0 vendors in
 vendor/wasi-libc/; tag wasi-sdk-24), used under its MIT option:
 
 wasi-libc as a whole is multi-licensed under the

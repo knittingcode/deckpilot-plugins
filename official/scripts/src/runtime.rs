@@ -117,6 +117,8 @@ enum Stop {
     TimedOut,
     Instructions,
     Polls,
+    /// The run's promises passed [`MAX_PROMISES`].
+    Jobs,
 }
 
 struct Shared {
@@ -125,6 +127,8 @@ struct Shared {
     stop: Option<Stop>,
     since_poll: u32,
     max_interrupts: u64,
+    /// Promises created so far ([`install_job_counter`]).
+    promises: u32,
 }
 
 /// A syntax error, with its place in the script.
@@ -243,22 +247,23 @@ pub fn run(session: Session, setup: RunSetup) -> Report {
         stop: None,
         since_poll: 0,
         max_interrupts: setup.max_interrupts,
+        promises: 0,
     }));
     let ending = match runtime(setup.memory_mib) {
         Ok((rt, ctx)) => {
             install_interrupt(&rt, &shared);
+            install_job_counter(&rt, &shared);
             let unhandled = install_rejection_tracker(&rt);
             ctx.with(|ctx| {
                 let ending = execute(&ctx, &shared, &setup);
                 // Settle what the script queued (promise reactions), under
                 // the same interrupt handler.
-                let drained = drain_jobs(&ctx, &shared);
+                drain_jobs(&ctx, &shared);
                 // A rejection no handler took fails a run that otherwise
                 // ended well: an async failure is never reported as
                 // success. It names the first rejection still unhandled.
                 let still = unhandled.borrow_mut().take_first(&ctx);
                 match ending {
-                    Ending::Done(_) if !drained => Ending::Failed(jobs_spent()),
                     Ending::Done(_) if still.is_some() => Ending::Failed(ScriptFault::new(
                         "scriptError",
                         format!(
@@ -303,31 +308,55 @@ pub fn run(session: Session, setup: RunSetup) -> Report {
     }
 }
 
-/// The longest run of promise jobs after the script (each is bounded by the
-/// interrupt handler too).
-const MAX_JOBS: u32 = 100_000;
+/// The most promises one run may create: the job budget. Every promise
+/// job of a chain creates at least one (the promise `then` returns), so
+/// this bounds the jobs too, and an endless chain stops here, long before
+/// QuickJS's memory limit.
+const MAX_PROMISES: u32 = 100_000;
 
 fn jobs_spent() -> ScriptFault {
     ScriptFault::new(
         "limit",
         format!(
-            "the script's promises ran {MAX_JOBS} jobs, the most one run may run, and the run \
-             stopped there (the job budget ran out)"
+            "the script's promises reached {MAX_PROMISES}, the most one run may create, and the \
+             run stopped there (the job budget ran out)"
         ),
     )
 }
 
-/// Runs the queued promise jobs; false when the job budget ran out with
-/// jobs still queued (one more than the budget ran).
-fn drain_jobs(ctx: &Ctx<'_>, shared: &Rc<RefCell<Shared>>) -> bool {
-    let mut jobs = 0;
-    while shared.borrow().stop.is_none() && ctx.execute_pending_job() {
-        jobs += 1;
-        if jobs > MAX_JOBS {
-            return false;
+/// Counts the run's promises. rquickjs 0.15 runs the queue as a whole
+/// (`Ctx::drain_jobs`), with no count of its own, so the count comes from
+/// QuickJS's promise hook, whose `Init` fires once for every promise
+/// created. (`Before` fires only around async functions in QuickJS-NG
+/// 0.18, not before every reaction job.) Past [`MAX_PROMISES`] the run stops
+/// ([`Stop::Jobs`]): from then on the interrupt handler interrupts every
+/// job, and the drain ends.
+fn install_job_counter(rt: &rquickjs::Runtime, shared: &Rc<RefCell<Shared>>) {
+    let shared = Rc::clone(shared);
+    rt.set_promise_hook(Some(Box::new(move |_ctx, kind, _promise, _parent| {
+        if kind != rquickjs::promise::PromiseHookType::Init {
+            return;
+        }
+        let Ok(mut s) = shared.try_borrow_mut() else {
+            return;
+        };
+        s.promises = s.promises.saturating_add(1);
+        if s.promises > MAX_PROMISES && s.stop.is_none() {
+            s.stop = Some(Stop::Jobs);
+        }
+    })));
+}
+
+/// Runs the queued promise jobs (rquickjs' [`Ctx::drain_jobs`]) until the
+/// queue is empty or the run stops. A job fails when it is interrupted (the
+/// run stopped: the drain ends) or throws past QuickJS (out of memory); the
+/// drain then goes on with the jobs left, as rquickjs documents.
+fn drain_jobs(ctx: &Ctx<'_>, shared: &Rc<RefCell<Shared>>) {
+    while shared.borrow().stop.is_none() {
+        if ctx.drain_jobs().is_ok() {
+            return;
         }
     }
-    true
 }
 
 /// The most rejections tracked by identity; more are only counted.
@@ -426,6 +455,7 @@ fn stop_fault(stop: Stop) -> ScriptFault {
             "the script used its whole instruction budget (an endless loop?)",
         ),
         Stop::Polls => crate::bridge::polls_spent(),
+        Stop::Jobs => jobs_spent(),
     }
 }
 
@@ -483,16 +513,8 @@ fn execute(ctx: &Ctx<'_>, shared: &Rc<RefCell<Shared>>, setup: &RunSetup) -> End
     let Some(promise) = value.as_promise().cloned() else {
         return Ending::Done(result_json(ctx, value));
     };
-    let mut jobs = 0;
-    while promise.state() == rquickjs::promise::PromiseState::Pending
-        && jobs < MAX_JOBS
-        && shared.borrow().stop.is_none()
-        && ctx.execute_pending_job()
-    {
-        jobs += 1;
-    }
+    drain_jobs(ctx, shared);
     match promise.result::<Value>() {
-        None if jobs >= MAX_JOBS => Ending::Failed(jobs_spent()),
         None => Ending::Failed(ScriptFault::new(
             "scriptError",
             "the script's promise never settled (nothing was left to run)",

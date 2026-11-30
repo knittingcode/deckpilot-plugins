@@ -14,7 +14,7 @@
 #   rquickjs-sys's MIT, and its notices are in official/scripts/LICENSE.
 # * sources: crates.io, and git only from knittingcode/deckpilot (the SDK
 #   pin; tools/check-official.py holds its exact revision).
-# * bans: rquickjs is pinned to exactly 0.14.0 in official/scripts/Cargo.toml;
+# * bans: rquickjs is pinned to exactly 0.15.0 in official/scripts/Cargo.toml;
 #   a second copy of it, or of its sys crate, fails.
 
 [graph]
