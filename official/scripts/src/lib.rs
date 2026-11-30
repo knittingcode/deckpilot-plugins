@@ -1,6 +1,6 @@
 //! `deckpilot.scripts`: the first-party Scripts plugin ("Skrypty";
 //! DeckPilot `design-projects-scripts.md` §4, P5). It owns the runtime of
-//! user scripts: QuickJS-NG (rquickjs 0.14) compiled into this
+//! user scripts: QuickJS-NG (rquickjs 0.15) compiled into this
 //! `wasm32-unknown-unknown` module, which the agent runs in its
 //! out-of-process wasm host like every plugin. The script's source, its
 //! settings and its grants are the core's and the agent's; this module only

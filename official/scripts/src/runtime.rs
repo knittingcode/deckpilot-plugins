@@ -317,11 +317,50 @@ fn jobs_spent() -> ScriptFault {
     )
 }
 
+/// Runs one queued job (a promise reaction, a thenable's resolution, a
+/// `queueMicrotask` callback): true when one ran or failed, false when the
+/// queue is empty. Each job is one step, so the callers count every job
+/// against [`MAX_JOBS`] and check for a stop between jobs.
+///
+/// rquickjs 0.15 replaced its one-step `Ctx::execute_pending_job` with
+/// `Ctx::drain_jobs`, which runs the whole queue, so this steps with
+/// QuickJS's own `JS_ExecutePendingJob`. A failed job leaves its exception
+/// pending on its context. This runtime has exactly one context, `ctx`, and
+/// the exception is taken (and dropped) through rquickjs' safe
+/// [`Ctx::catch`], as rquickjs' own drain does. A failed job is an
+/// interrupted one (the run stopped; the caller sees the stop) or one that
+/// threw past QuickJS (out of memory).
+#[allow(unsafe_code)]
+fn execute_pending_job(ctx: &Ctx<'_>) -> bool {
+    let mut job_ctx: *mut rquickjs::qjs::JSContext = std::ptr::null_mut();
+    // SAFETY: `ctx` is a live context of this runtime, and the runtime's
+    // lock is held for `'js` (the caller is inside `Context::with`).
+    // `JS_ExecutePendingJob` runs at most one job queued on this runtime and
+    // writes the job's context, which it lends without a reference
+    // (rquickjs' `job_error::execute_pending_job` reads it the same way).
+    let result = unsafe {
+        let rt = rquickjs::qjs::JS_GetRuntime(ctx.as_raw().as_ptr());
+        rquickjs::qjs::JS_ExecutePendingJob(rt, &raw mut job_ctx)
+    };
+    match result {
+        0 => false,
+        r if r > 0 => true,
+        _ => {
+            // Only one context exists, so the failed job's is `ctx`; take
+            // its exception so the next job starts clean.
+            if job_ctx == ctx.as_raw().as_ptr() {
+                drop(ctx.catch());
+            }
+            true
+        }
+    }
+}
+
 /// Runs the queued promise jobs; false when the job budget ran out with
 /// jobs still queued (one more than the budget ran).
 fn drain_jobs(ctx: &Ctx<'_>, shared: &Rc<RefCell<Shared>>) -> bool {
     let mut jobs = 0;
-    while shared.borrow().stop.is_none() && ctx.execute_pending_job() {
+    while shared.borrow().stop.is_none() && execute_pending_job(ctx) {
         jobs += 1;
         if jobs > MAX_JOBS {
             return false;
@@ -487,7 +526,7 @@ fn execute(ctx: &Ctx<'_>, shared: &Rc<RefCell<Shared>>, setup: &RunSetup) -> End
     while promise.state() == rquickjs::promise::PromiseState::Pending
         && jobs < MAX_JOBS
         && shared.borrow().stop.is_none()
-        && ctx.execute_pending_job()
+        && execute_pending_job(ctx)
     {
         jobs += 1;
     }

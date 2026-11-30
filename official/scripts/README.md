@@ -14,7 +14,7 @@ project. DeckPilot `design-projects-scripts.md` §4, §5 and PR **P5**.
 
 ## Runtime
 
-QuickJS-NG through `rquickjs = "=0.14.0"` (MIT), compiled into this
+QuickJS-NG through `rquickjs = "=0.15.0"` (MIT), compiled into this
 plugin's own `wasm32-unknown-unknown` module (design §4.1, option A). The
 module runs in the agent's out-of-process wasmtime host like every plugin,
 with its fuel, epoch and memory limits.
@@ -38,6 +38,13 @@ with its fuel, epoch and memory limits.
     stops on Stop or at the end of the run's time, plus a guest-side
     instruction budget;
   - 4,096 bridge calls and 8,192 polls;
+  - a job budget of 100,000 queued jobs (promise reactions, thenable
+    resolutions, `queueMicrotask` callbacks) for each phase of a run: while
+    the script's own promise settles, and again for the jobs it left
+    queued after that, so a run steps at most about 200,000. Each job is
+    counted as it runs: the plugin steps through QuickJS's `JS_ExecutePendingJob` itself,
+    since rquickjs 0.15 only drains the queue whole. An endless chain,
+    microtask loop or self-resolving thenable ends as `limit`;
   - logs: 1,000 lines or 256 KiB, then one "…truncated" line.
 
   A stop is final: QuickJS interrupts cannot be caught (no `catch` or
@@ -299,19 +306,22 @@ this manifest follows it before P9.
 
 ## Before the release (P9): blockers
 
-- **The vendored C code is reviewed code.** `rquickjs-sys` 0.14.0 vendors
-  QuickJS-NG's sources and a prebuilt `vendor/wasi-libc/lib/libc.a` (from
+- **The vendored C code is reviewed code.** `rquickjs-sys` 0.15.0 vendors
+  QuickJS-NG's sources (`d06a85c1`, after v0.18.0) and a prebuilt `vendor/wasi-libc/lib/libc.a` (from
   wasi-sdk 24) that is linked into this module. Neither is built from
   source here, so their bytes must be recorded as reviewed when this plugin
   joins the reviewed privileged policy (`official/reviewed-sources.json`,
   which today admits only the policy's plugins):
-  - `rquickjs-sys` 0.14.0, crate checksum
-    `cee271d0eeba64f0915b846cb7ae02e16faf3dfdffdca91731101d9d30fe3423`
+  - `rquickjs-sys` 0.15.0, crate checksum
+    `a0204d8d85764c3e52c58764a91cfcd962d4f3eeb7cba6f37f570e86d4c3a940`
     (`official/Cargo.lock`);
   - `vendor/wasi-libc/lib/libc.a`, sha256
     `566b9d6322cb3f339963cb1e6719b0bb0c932724fafa3418cf6aebe763dc2036`;
-  - `rquickjs-core` `6657979a…bbf24` and `rquickjs` `a0a22bf7…eb34e` with
+  - `rquickjs-core` `4e1d4109…f5bc5` and `rquickjs` `7a4dcc7d…ef5eb` with
     them.
+
+  `docs/scripts-supply-chain-review.md` verifies all of them byte for byte
+  against their upstreams.
 
   Removing `held` without that record is not allowed (the `held` reason in
   `official/plugins.json` says so).
