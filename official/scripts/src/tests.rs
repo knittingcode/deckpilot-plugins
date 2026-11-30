@@ -1077,3 +1077,38 @@ fn replaced_iterators_species_regexps_and_accessors_do_not_change_the_api() {
     assert_eq!(runs[1]["env"], json!({ "CI": "1" }));
     assert_eq!(s.of("script.sleep"), vec![&json!({ "ms": 5 })]);
 }
+
+/// `check` is the Scripts page's own syntax check (the editor's
+/// diagnostics), never an action a user places: it is hidden from the
+/// Action Library with `deprecated` until plugin API 1.14's `internal`
+/// (which this plugin, at `^1.13`, cannot declare), while the app keeps
+/// invoking it. No action declares an empty `contexts` list, which
+/// DeckPilot's validator and schema refuse ("declare at least one
+/// context, or leave the field out"). `run` keeps its four contexts.
+#[test]
+fn check_is_hidden_and_no_action_declares_empty_contexts() {
+    let manifest: Value = serde_json::from_str(include_str!("../manifest.json")).unwrap();
+    let actions = manifest["contributes"]["actions"].as_array().unwrap();
+    for action in actions {
+        if let Some(contexts) = action.get("contexts") {
+            assert!(
+                !contexts.as_array().unwrap().is_empty(),
+                "{}: an empty contexts list is refused by the host",
+                action["id"]
+            );
+        }
+    }
+    let check = actions.iter().find(|a| a["id"] == "check").unwrap();
+    assert_eq!(check["deprecated"], json!(true));
+    assert!(check.get("contexts").is_none());
+    assert!(
+        check.get("internal").is_none(),
+        "internal needs plugin API 1.14"
+    );
+    let run = actions.iter().find(|a| a["id"] == "run").unwrap();
+    assert_eq!(
+        run["contexts"],
+        json!(["key", "gesture", "sequence", "workflow"])
+    );
+    assert!(run.get("deprecated").is_none());
+}

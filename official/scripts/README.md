@@ -59,7 +59,7 @@ with its fuel, epoch and memory limits.
 
 | File | What |
 | --- | --- |
-| `src/lib.rs` | the actions `run {script, inputs?}` and `check {source}` (compile only, `JS_EVAL_FLAG_COMPILE_ONLY`, never evaluated) |
+| `src/lib.rs` | the actions `run {script, inputs?}` and `check {source}` (compile only, `JS_EVAL_FLAG_COMPILE_ONLY`, never evaluated; the Scripts page's own syntax check, hidden from the Action Library with `deprecated` until plugin API 1.14's `internal`) |
 | `src/runtime.rs` | runtime, context, limits, interrupt handler, natives, error and result mapping |
 | `src/prelude.js` | the `deckpilot` object (§4.4): paths and repositories, the confirmation round, processes, `forEachRepository`, errors naming the repository and command |
 | `src/bridge.rs` | the wire envelope, the per-run budget, the `host_call` transport |

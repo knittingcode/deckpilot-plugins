@@ -84,7 +84,7 @@
         "name": "t:actions.check.name",
         "description": "t:actions.check.description",
         "category": "t:category",
-        "contexts": [],
+        "deprecated": true,
         "parameters": [
           {
             "key": "source",
