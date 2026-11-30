@@ -165,8 +165,10 @@ fn pinned_commit() -> &'static str {
         .trim()
 }
 
-/// The contract's directory: `plugins/first-party/contracts/<id>` of the
-/// pinned checkout, checked to be the pinned commit.
+/// The contract's directory: `crates/deckpilot-plugin-registry/publisher/
+/// reviewed/<id>-<version>` of the pinned checkout when DeckPilot reviewed
+/// this version before its release, else `plugins/first-party/contracts/
+/// <id>`, the bundled release's; checked to be the pinned commit.
 fn contract_dir() -> PathBuf {
     let work = std::env::var_os("DECKPILOT_PLUGINS_WORK")
         .map(PathBuf::from)
@@ -184,6 +186,16 @@ fn contract_dir() -> PathBuf {
         "{} is not DeckPilot at the pinned commit: run tools/build-cli.sh",
         checkout.display()
     );
+    // A version DeckPilot's privileged policy reviewed before its release
+    // is locked: its files but the module, shaped like a contract.
+    let reviewed = checkout.join(format!(
+        "crates/deckpilot-plugin-registry/publisher/reviewed/deckpilot.{}-{}",
+        name(),
+        ours()["version"].as_str().unwrap()
+    ));
+    if reviewed.join("manifest.json").is_file() {
+        return reviewed;
+    }
     checkout.join(format!(
         "plugins/first-party/contracts/deckpilot.{}",
         name()
