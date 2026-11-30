@@ -146,14 +146,20 @@ impl Transport for AgentTransport {
     }
 }
 
-/// The host: only opened pages. Settings, credentials or anything else
-/// would panic: a legacy action reads none of them.
+/// The host: opened pages, and Git Providers' settings as the host's
+/// import makes them from the old ones: the old `timeoutSeconds` becomes
+/// `legacyGithubTimeoutSeconds` (DeckPilot's legacy import, A9). Credentials
+/// or anything else would panic: a legacy action reads none of them.
 fn host(agent: &Shared) -> MockHost {
     let agent = agent.clone();
     MockHost::new(move |request| match request {
         CapabilityRequest::OpenUrl(o) => {
             agent.borrow_mut().opened.push(o.url.clone());
             CallResult::Ok(Value::Null)
+        }
+        CapabilityRequest::SettingsGet(_) => {
+            let old = agent.borrow().settings.get("timeoutSeconds").cloned();
+            CallResult::Ok(old.map_or_else(|| json!({}), |t| json!({ super::GITHUB_TIMEOUT: t })))
         }
         other => panic!("unexpected request {other:?}"),
     })
@@ -807,19 +813,17 @@ fn an_invalid_api_is_refused_before_any_request() {
     }
 }
 
-/// Was `the_time_limit_is_counted_with_githubs_date`, with the old
-/// setting at 5 s. Git Providers has no `timeoutSeconds`: the limit is
-/// the old default, 20 s, counted the same way.
 #[test]
-fn the_time_limit_is_the_old_default_counted_with_githubs_date() {
+fn the_time_limit_is_counted_with_githubs_date() {
     let agent = agent();
+    agent.borrow_mut().settings = json!({"timeoutSeconds": 5});
     route(
         &agent,
         "https://api.github.com/repos/octo/site/pulls/9",
         answer(200, &json!({"head": {"sha": "abc123"}})),
     );
     let mut late = answer(200, &json!({"total_count": 0, "check_runs": []}));
-    late.headers = vec![("date".into(), "Mon, 16 Nov 2026 10:00:21 GMT".into())];
+    late.headers = vec![("date".into(), "Mon, 16 Nov 2026 10:00:06 GMT".into())];
     route(
         &agent,
         "https://api.github.com/repos/octo/site/commits/abc123/check-runs",

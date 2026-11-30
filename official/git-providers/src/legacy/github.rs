@@ -287,15 +287,17 @@ pub mod api {
         /// The connection's GitHub. No token check: the connection has
         /// its own, which the plugin never sees.
         pub fn connect(
+            ctx: &mut Context<'_>,
             connection: &ConnectionInfo,
             t: &'t mut dyn Transport,
         ) -> Result<Self, Failure> {
             let (api, web) = servers(connection)?;
+            let timeout = super::super::timeout(ctx, super::super::GITHUB_TIMEOUT)?;
             Ok(Self {
                 t,
                 web,
                 api,
-                timeout: super::super::TIMEOUT_SECONDS,
+                timeout,
                 first_date: None,
                 latest_date: None,
             })
@@ -518,12 +520,12 @@ fn invalid_response(what: &str) -> Failure {
 }
 
 pub fn current_user(
-    _ctx: &mut Context<'_>,
+    ctx: &mut Context<'_>,
     _args: &Args<'_>,
     connection: &ConnectionInfo,
     t: &mut dyn Transport,
 ) -> ActionResult {
-    let mut api = Api::connect(connection, t)?;
+    let mut api = Api::connect(ctx, connection, t)?;
     let reply = api.get(api.endpoint(&["user"], &[]), "the signed-in user")?;
     let user = &reply.json;
     let login = string(user, "login").ok_or_else(|| invalid_response("the signed-in user"))?;
@@ -543,12 +545,12 @@ pub fn current_user(
 }
 
 pub fn repository_info(
-    _ctx: &mut Context<'_>,
+    ctx: &mut Context<'_>,
     args: &Args<'_>,
     connection: &ConnectionInfo,
     t: &mut dyn Transport,
 ) -> ActionResult {
-    let mut api = Api::connect(connection, t)?;
+    let mut api = Api::connect(ctx, connection, t)?;
     let repo = required_repository(args)?;
     let what = format!("the repository {}", repo.full_name());
     let reply = api.get(
@@ -627,30 +629,31 @@ fn pull_request_line(item: &Value) -> String {
 }
 
 pub fn pull_requests(
-    _ctx: &mut Context<'_>,
+    ctx: &mut Context<'_>,
     args: &Args<'_>,
     connection: &ConnectionInfo,
     t: &mut dyn Transport,
 ) -> ActionResult {
-    list_pull_requests(args, connection, t, false)
+    list_pull_requests(ctx, args, connection, t, false)
 }
 
 pub fn review_requests(
-    _ctx: &mut Context<'_>,
+    ctx: &mut Context<'_>,
     args: &Args<'_>,
     connection: &ConnectionInfo,
     t: &mut dyn Transport,
 ) -> ActionResult {
-    list_pull_requests(args, connection, t, true)
+    list_pull_requests(ctx, args, connection, t, true)
 }
 
 fn list_pull_requests(
+    ctx: &mut Context<'_>,
     args: &Args<'_>,
     connection: &ConnectionInfo,
     t: &mut dyn Transport,
     review_requests: bool,
 ) -> ActionResult {
-    let mut api = Api::connect(connection, t)?;
+    let mut api = Api::connect(ctx, connection, t)?;
     let repo = repository(args)?;
     let filter = if review_requests {
         "review-requested".to_owned()
@@ -829,12 +832,12 @@ fn checked_commit(
 }
 
 pub fn checks(
-    _ctx: &mut Context<'_>,
+    ctx: &mut Context<'_>,
     args: &Args<'_>,
     connection: &ConnectionInfo,
     t: &mut dyn Transport,
 ) -> ActionResult {
-    let mut api = Api::connect(connection, t)?;
+    let mut api = Api::connect(ctx, connection, t)?;
     let repo = required_repository(args)?;
     let full = repo.full_name();
     let (reference, shown, page) = checked_commit(&mut api, args, &repo)?;
