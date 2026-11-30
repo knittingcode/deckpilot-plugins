@@ -140,9 +140,13 @@ and
   changes:
   - the server is the connection's API and web bases, not the old `apiUrl`
     setting;
-  - the time limit is the old default of 20 s, since Git Providers has no
-    `timeoutSeconds`. **Open:** `timeoutSeconds` is not carried over; it is
-    20 s; the decision is pending (owner, DeckPilot PR-10).
+  - the time limit is Git Providers' *Time limit of the migrated GitHub
+    actions* (`legacyGithubTimeoutSeconds`) or *… GitLab actions*
+    (`legacyGitlabTimeoutSeconds`) setting, not the old plugin's
+    `timeoutSeconds`. DeckPilot's import copies the old value into it
+    (owner decision A9), so a time limit you chose is kept; the default,
+    as before, is 20 s. Each old plugin has its own: the GitHub one never
+    limits a GitLab action.
 - **Read-only.** `GET` only, even on a connection that allows changes.
 - **Next pages (threat T1).** As in the old plugins, a next-page link is
   followed only when `Server::contains` puts it under the connection's

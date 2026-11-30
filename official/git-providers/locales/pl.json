@@ -171,5 +171,15 @@
     "ghes": "GitHub Enterprise Server",
     "gitlab": "GitLab",
     "gitlabSelf": "Własny GitLab"
+  },
+  "settings": {
+    "legacyGithubTimeoutSeconds": {
+      "label": "Limit czasu przeniesionych akcji GitHub (s)",
+      "description": "Dla wszystkich żądań jednej akcji przeniesionej ze starej wtyczki GitHub. Przejęty z limitu czasu tamtej wtyczki."
+    },
+    "legacyGitlabTimeoutSeconds": {
+      "label": "Limit czasu przeniesionych akcji GitLab (s)",
+      "description": "Dla wszystkich żądań jednej akcji przeniesionej ze starej wtyczki GitLab. Przejęty z limitu czasu tamtej wtyczki."
+    }
   }
 }

@@ -132,6 +132,43 @@
         ]
       }
     ],
+    "settings": {
+      "portabilityVersion": 1,
+      "fields": [
+        {
+          "key": "legacyGithubTimeoutSeconds",
+          "label": "t:settings.legacyGithubTimeoutSeconds.label",
+          "description": "t:settings.legacyGithubTimeoutSeconds.description",
+          "required": true,
+          "kind": {
+            "type": "integer",
+            "min": 1,
+            "max": 120
+          },
+          "default": {
+            "type": "integer",
+            "value": 20
+          },
+          "portability": "portable"
+        },
+        {
+          "key": "legacyGitlabTimeoutSeconds",
+          "label": "t:settings.legacyGitlabTimeoutSeconds.label",
+          "description": "t:settings.legacyGitlabTimeoutSeconds.description",
+          "required": true,
+          "kind": {
+            "type": "integer",
+            "min": 1,
+            "max": 120
+          },
+          "default": {
+            "type": "integer",
+            "value": 20
+          },
+          "portability": "portable"
+        }
+      ]
+    },
     "recordSchemas": [
       {
         "id": "probe",

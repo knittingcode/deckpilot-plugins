@@ -165,7 +165,7 @@ fn every_old_code_is_declared() {
 
 /// `(old test, what replaces it, why)`: the only old unit tests not run
 /// unchanged by the parity files.
-pub const REPLACED: [(&str, &str, &str); 7] = [
+pub const REPLACED: [(&str, &str, &str); 5] = [
     (
         "definition_is_valid_and_matches_the_manifest",
         "the_definition_of_every_legacy_action_matches_the_manifest",
@@ -191,20 +191,10 @@ pub const REPLACED: [(&str, &str, &str); 7] = [
          connection); the message names the connection, not the settings",
     ),
     (
-        "the_time_limit_is_counted_with_githubs_date",
-        "the_time_limit_is_the_old_default_counted_with_githubs_date",
-        "no timeoutSeconds setting: the old default, 20 s",
-    ),
-    (
         "a_missing_token_or_an_address_that_is_no_api_is_refused_before_any_request",
         "an_address_that_is_no_api_is_refused_before_any_request",
         "a connection has its own token, never the plugin's (the host refuses a run without a \
          connection); the message names the connection, not the settings",
-    ),
-    (
-        "the_time_limit_is_counted_with_gitlabs_date",
-        "the_time_limit_is_the_old_default_counted_with_gitlabs_date",
-        "no timeoutSeconds setting: the old default, 20 s",
     ),
 ];
 
@@ -298,8 +288,8 @@ impl crate::transport::Transport for Watched {
 
 /// Every legacy action, on a connection that may make changes, with any
 /// answer: `GET` only, no credential header, and no capability of the
-/// host but opening a page (no credential, setting or secret is ever
-/// asked for).
+/// host but opening a page and reading its settings (the time limit); no
+/// credential or secret is ever asked for.
 #[test]
 fn legacy_actions_only_read_and_never_touch_a_credential() {
     use deckpilot_plugin_sdk::testing::MockHost;
@@ -342,6 +332,9 @@ fn legacy_actions_only_read_and_never_touch_a_credential() {
             );
             let mut host = MockHost::new(|request| match request {
                 CapabilityRequest::OpenUrl(_) => CallResult::Ok(Value::Null),
+                // Its time limit (the old `timeoutSeconds`): a setting,
+                // never a secret.
+                CapabilityRequest::SettingsGet(_) => CallResult::Ok(json!({})),
                 other => panic!("a legacy action asked the host for {other:?}"),
             });
             let params = json!({
@@ -447,7 +440,12 @@ fn a_legacy_gitlab_list_follows_a_next_link_with_the_encoded_project_path() {
         },
         Box::new(Watched(t.clone())),
     );
-    let mut host = MockHost::new(|request| panic!("unexpected request {request:?}"));
+    let mut host = MockHost::new(|request| match request {
+        deckpilot_plugin_sdk::CapabilityRequest::SettingsGet(_) => {
+            deckpilot_plugin_sdk::CallResult::Ok(json!({}))
+        }
+        other => panic!("unexpected request {other:?}"),
+    });
     let out = host.invoke(
         &crate::plugin(),
         "legacy-gitlab-merge-requests",
@@ -459,4 +457,118 @@ fn a_legacy_gitlab_list_follows_a_next_link_with_the_encoded_project_path() {
     assert_eq!(data["listed"], ParamValue::Integer(70));
     assert_eq!(data["count"], ParamValue::Integer(70));
     assert_eq!(t.borrow().urls(), [first, second]);
+}
+
+/// Owner decision A9: the time limit the user gave an old plugin
+/// (`timeoutSeconds`, 1 to 120 s, carried over by the host's import into
+/// `legacy{Github,Gitlab}TimeoutSeconds`) is the legacy actions' limit,
+/// never silently the 20 s default. An answer 30 s after the first one
+/// ends a run at the default and at 25 s, not at 60 s; the GitHub setting
+/// never limits a GitLab action, nor the other way round.
+#[test]
+fn a_carried_over_time_limit_is_the_legacy_actions_limit() {
+    use deckpilot_plugin_sdk::testing::MockHost;
+    use deckpilot_plugin_sdk::{ActionOutcome, CallResult, CapabilityRequest};
+
+    use crate::provider::{ConnectionInfo, ConnectionStatus, Deployment};
+    use crate::transport::{HttpReply, Method, mock::MockTransport};
+
+    let early = "Mon, 16 Nov 2026 10:00:00 GMT";
+    let late = "Mon, 16 Nov 2026 10:00:30 GMT";
+    // `(action, parameters, type, API, web, its setting, the other old
+    // plugin's, first URL, its body, the second answer's URL, its body)`.
+    let gh = "https://api.github.com";
+    let gl = "https://gitlab.com/api/v4";
+    let cases = [
+        (
+            "legacy-github-checks",
+            json!({"repository": "octo/site", "pullRequest": 9}),
+            "github",
+            gh,
+            "https://github.com",
+            super::GITHUB_TIMEOUT,
+            super::GITLAB_TIMEOUT,
+            format!("{gh}/repos/octo/site/pulls/9"),
+            json!({"head": {"sha": "abc123"}}).to_string(),
+            format!("{gh}/repos/octo/site/commits/abc123/check-runs"),
+            json!({"total_count": 0, "check_runs": [], "statuses": [], "state": "success"})
+                .to_string(),
+        ),
+        (
+            "legacy-gitlab-pipeline",
+            json!({"project": "group/app", "mergeRequest": 9}),
+            "gitlab",
+            gl,
+            "https://gitlab.com",
+            super::GITLAB_TIMEOUT,
+            super::GITHUB_TIMEOUT,
+            format!("{gl}/projects/group%2Fapp/merge_requests/9"),
+            json!({"head_pipeline": {"id": 501, "status": "running"}}).to_string(),
+            format!("{gl}/projects/group%2Fapp/pipelines/501/jobs"),
+            json!([{"id": 1, "name": "build", "status": "success", "allow_failure": false,
+                    "stage": "test", "web_url": "https://gitlab.com/group/app/-/jobs/1"}])
+            .to_string(),
+        ),
+    ];
+    for (action, params, type_id, api, web, ours, other, first, first_body, second, second_body) in
+        &cases
+    {
+        for (settings, times_out) in [
+            (json!({}), true),
+            (json!({ *ours: 25 }), true),
+            (json!({ *ours: 60 }), false),
+            (json!({ *ours: 120 }), false),
+            // The other old plugin's limit is not this one's.
+            (json!({ *other: 120 }), true),
+        ] {
+            // The first answer, then every other one (its query, the next
+            // page) 30 s later, with a next page.
+            let next = format!("<{second}?page=2>; rel=\"next\"");
+            let mut t = MockTransport::new().on_with(
+                Method::Get,
+                first,
+                200,
+                &[("date", early)],
+                first_body,
+            );
+            t.fallback = Some(HttpReply {
+                status: 200,
+                headers: vec![("date".into(), late.into()), ("link".into(), next)],
+                body: second_body.clone(),
+            });
+            let t = std::rc::Rc::new(std::cell::RefCell::new(t));
+            crate::host::test_binding::set(
+                ConnectionInfo {
+                    id: "cn_01JD7Q0000000000000000000T".into(),
+                    type_id: (*type_id).into(),
+                    deployment: Deployment::Cloud,
+                    api_base: (*api).into(),
+                    web_base: (*web).into(),
+                    methods: vec![Method::Get],
+                    status: ConnectionStatus::Ok,
+                    capabilities: None,
+                },
+                Box::new(Watched(t.clone())),
+            );
+            let answer = settings.clone();
+            let mut host = MockHost::new(move |request| match request {
+                CapabilityRequest::SettingsGet(_) => CallResult::Ok(answer.clone()),
+                other => panic!("unexpected request {other:?}"),
+            });
+            let mut params = params.clone();
+            params["connection"] = json!("cn_01JD7Q0000000000000000000T");
+            let out = host.invoke(&crate::plugin(), action, params);
+            if times_out {
+                assert!(
+                    matches!(&out, ActionOutcome::Failed { code, .. } if code == "timed-out"),
+                    "{action} {settings}: {out:?}"
+                );
+            } else {
+                assert!(
+                    matches!(&out, ActionOutcome::Ok { .. }),
+                    "{action} {settings}: {out:?}"
+                );
+            }
+        }
+    }
 }

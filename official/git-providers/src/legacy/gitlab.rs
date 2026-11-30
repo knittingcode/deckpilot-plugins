@@ -267,15 +267,17 @@ pub mod api {
         /// The connection's GitLab. No token check: the connection has its
         /// own, which the plugin never sees.
         pub fn connect(
+            ctx: &mut Context<'_>,
             connection: &ConnectionInfo,
             t: &'t mut dyn Transport,
         ) -> Result<Self, Failure> {
             let (api, web) = servers(connection)?;
+            let timeout = super::super::timeout(ctx, super::super::GITLAB_TIMEOUT)?;
             Ok(Self {
                 t,
                 web,
                 api,
-                deadline: Deadline::new(super::super::TIMEOUT_SECONDS),
+                deadline: Deadline::new(timeout),
             })
         }
 
@@ -497,12 +499,12 @@ fn invalid_response(what: &str) -> Failure {
 }
 
 pub fn current_user(
-    _ctx: &mut Context<'_>,
+    ctx: &mut Context<'_>,
     _args: &Args<'_>,
     connection: &ConnectionInfo,
     t: &mut dyn Transport,
 ) -> ActionResult {
-    let mut api = Api::connect(connection, t)?;
+    let mut api = Api::connect(ctx, connection, t)?;
     let reply = api.get(api.endpoint(&["user"], &[]), "the signed-in user")?;
     let user = &reply.json;
     let username =
@@ -523,12 +525,12 @@ pub fn current_user(
 }
 
 pub fn project_info(
-    _ctx: &mut Context<'_>,
+    ctx: &mut Context<'_>,
     args: &Args<'_>,
     connection: &ConnectionInfo,
     t: &mut dyn Transport,
 ) -> ActionResult {
-    let mut api = Api::connect(connection, t)?;
+    let mut api = Api::connect(ctx, connection, t)?;
     let project = required_project(args)?;
     let what = format!("the project {}", project.id());
     let reply = api.get(api.endpoint(&["projects", project.id()], &[]), &what)?;
@@ -602,30 +604,31 @@ fn me_filter(api: &mut Api<'_>, filter: &str) -> Result<Option<(&'static str, St
 }
 
 pub fn merge_requests(
-    _ctx: &mut Context<'_>,
+    ctx: &mut Context<'_>,
     args: &Args<'_>,
     connection: &ConnectionInfo,
     t: &mut dyn Transport,
 ) -> ActionResult {
-    list_merge_requests(args, connection, t, false)
+    list_merge_requests(ctx, args, connection, t, false)
 }
 
 pub fn review_requests(
-    _ctx: &mut Context<'_>,
+    ctx: &mut Context<'_>,
     args: &Args<'_>,
     connection: &ConnectionInfo,
     t: &mut dyn Transport,
 ) -> ActionResult {
-    list_merge_requests(args, connection, t, true)
+    list_merge_requests(ctx, args, connection, t, true)
 }
 
 fn list_merge_requests(
+    ctx: &mut Context<'_>,
     args: &Args<'_>,
     connection: &ConnectionInfo,
     t: &mut dyn Transport,
     review_requests: bool,
 ) -> ActionResult {
-    let mut api = Api::connect(connection, t)?;
+    let mut api = Api::connect(ctx, connection, t)?;
     let project = project(args)?;
     let filter = if review_requests {
         "review-requested".to_owned()
@@ -800,12 +803,12 @@ fn chosen_pipeline(
 }
 
 pub fn pipeline(
-    _ctx: &mut Context<'_>,
+    ctx: &mut Context<'_>,
     args: &Args<'_>,
     connection: &ConnectionInfo,
     t: &mut dyn Transport,
 ) -> ActionResult {
-    let mut api = Api::connect(connection, t)?;
+    let mut api = Api::connect(ctx, connection, t)?;
     let project = required_project(args)?;
     let (pipeline, shown, page) = chosen_pipeline(&mut api, args, &project)?;
     let Some(pipeline) = pipeline else {

@@ -18,8 +18,12 @@
 //!   through the connection's transport (`http.fetch` with `connection`)
 //!   instead of the old credential slot: the plugin never sees a token,
 //!   and the host copies the old one into the connection (DeckPilot PR-10);
-//! - the time limit is the old default (20 s, counted with the server's
-//!   `Date`), as Git Providers has no `timeoutSeconds` setting.
+//! - the time limit (counted with the server's `Date`, as before) is
+//!   Git Providers' `legacyGithubTimeoutSeconds` or
+//!   `legacyGitlabTimeoutSeconds` setting instead of the old plugin's
+//!   `timeoutSeconds`: the host's import copies the old value there
+//!   (DeckPilot's legacy import, owner decision A9), so a time limit the
+//!   user chose is kept, never silently replaced by the 20 s default.
 //!
 //! Read-only: `GET` only, whatever the connection allows. The old plugins
 //! stay as they are.
@@ -38,8 +42,26 @@ use deckpilot_plugin_sdk::{Header, Response, codes as shared};
 
 use crate::transport::{HttpRequest, Method, Transport, TransportError};
 
-/// The old plugins' default `timeoutSeconds`, now fixed.
+/// The old plugins' default `timeoutSeconds`: the limit when nothing was
+/// carried over (the old plugin had its default too).
 pub const TIMEOUT_SECONDS: u64 = 20;
+/// The setting with the old `deckpilot.github`'s `timeoutSeconds`.
+pub const GITHUB_TIMEOUT: &str = "legacyGithubTimeoutSeconds";
+/// The setting with the old `deckpilot.gitlab`'s `timeoutSeconds`.
+pub const GITLAB_TIMEOUT: &str = "legacyGitlabTimeoutSeconds";
+
+/// The time limit of one legacy action, in seconds: the setting `key`
+/// (the old plugin's `timeoutSeconds`, carried over by the host), read
+/// for every action as the old plugins did, within the old bounds
+/// (1 to 120 s), else the old default.
+pub fn timeout(ctx: &mut Context<'_>, key: &str) -> Result<u64, PluginError> {
+    Ok(ctx
+        .settings()?
+        .integer(key)
+        .unwrap_or(TIMEOUT_SECONDS.cast_signed())
+        .clamp(1, 120)
+        .unsigned_abs())
+}
 
 /// The legacy actions: `(id, old plugin, old action)`.
 pub const ACTIONS: [(&str, &str, &str); 12] = [

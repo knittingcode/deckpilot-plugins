@@ -163,14 +163,20 @@ impl Transport for AgentTransport {
     }
 }
 
-/// The host: only opened pages. Settings, credentials or anything else
-/// would panic: a legacy action reads none of them.
+/// The host: opened pages, and Git Providers' settings as the host's
+/// import makes them from the old ones: the old `timeoutSeconds` becomes
+/// `legacyGitlabTimeoutSeconds` (DeckPilot's legacy import, A9). Credentials
+/// or anything else would panic: a legacy action reads none of them.
 fn host(agent: &Shared) -> MockHost {
     let agent = agent.clone();
     MockHost::new(move |request| match request {
         CapabilityRequest::OpenUrl(o) => {
             agent.borrow_mut().opened.push(o.url.clone());
             CallResult::Ok(Value::Null)
+        }
+        CapabilityRequest::SettingsGet(_) => {
+            let old = agent.borrow().settings.get("timeoutSeconds").cloned();
+            CallResult::Ok(old.map_or_else(|| json!({}), |t| json!({ super::GITLAB_TIMEOUT: t })))
         }
         other => panic!("unexpected request {other:?}"),
     })
@@ -1125,12 +1131,10 @@ fn an_address_that_is_no_api_is_refused_before_any_request() {
     );
 }
 
-/// Was `the_time_limit_is_counted_with_gitlabs_date`, with the old
-/// setting at 5 s. Git Providers has no `timeoutSeconds`: the limit is
-/// the old default, 20 s, counted the same way.
 #[test]
-fn the_time_limit_is_the_old_default_counted_with_gitlabs_date() {
+fn the_time_limit_is_counted_with_gitlabs_date() {
     let agent = agent();
+    agent.borrow_mut().settings = json!({"timeoutSeconds": 5});
     route(
         &agent,
         &format!("{API}/projects/group%2Fapp/merge_requests/9"),
@@ -1141,7 +1145,7 @@ fn the_time_limit_is_the_old_default_counted_with_gitlabs_date() {
     );
     let mut late = answer(200, &json!(jobs(&[("build", "success", false)])));
     late.headers = vec![
-        ("date".into(), "Mon, 16 Nov 2026 10:00:21 GMT".into()),
+        ("date".into(), "Mon, 16 Nov 2026 10:00:06 GMT".into()),
         (
             "link".into(),
             format!("<{API}/projects/group%2Fapp/pipelines/501/jobs?page=2>; rel=\"next\""),

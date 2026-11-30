@@ -171,5 +171,15 @@
     "ghes": "GitHub Enterprise Server",
     "gitlab": "GitLab",
     "gitlabSelf": "Self-managed GitLab"
+  },
+  "settings": {
+    "legacyGithubTimeoutSeconds": {
+      "label": "Time limit of the migrated GitHub actions (s)",
+      "description": "For all requests of one action moved from the old GitHub plugin. Carried over from that plugin's time limit."
+    },
+    "legacyGitlabTimeoutSeconds": {
+      "label": "Time limit of the migrated GitLab actions (s)",
+      "description": "For all requests of one action moved from the old GitLab plugin. Carried over from that plugin's time limit."
+    }
   }
 }
