@@ -39,7 +39,7 @@ open.** M1 (an outdated QuickJS-NG snapshot) is resolved by the move to
 | L2 | LOW | `rquickjs-sys`'s `build.rs` can download the wasi-sdk with `curl` at build time | Unchanged in 0.15.0 and not taken. It runs only for `target_os = "wasi"`; this build is `wasm32-unknown-unknown` and native tests |
 | L3 | LOW | New in 0.15.0: the wasm shim's `getentropy` seeds QuickJS-NG's hash keys and `Math.random` with xorshift64* from the clock, which is the agent's time of the run (`src/clock.rs`) | Accept. `Math.random` was never cryptographic. A predictable hash seed only helps a script slow down its own run (hash flooding), within its instruction, time and memory limits. The shim avoids wasi-libc's `random_get` import |
 | I1 | INFO | The module exports `__rquickjs_host_now_us` (from `src/clock.rs`) besides the `dp_*` ABI | Harmless: a pure function, and the host calls only the ABI's exports |
-| I2 | INFO | 0.15.0 removed `Ctx::execute_pending_job`, which the plugin used to step through promise jobs one at a time against a job budget | Ported: the queue runs with `Ctx::drain_jobs`, and the budget (100,000 promises) is counted by QuickJS's promise hook (`Init`). An endless chain still ends as `limit`, "the job budget ran out" (§6) |
+| I2 | INFO | 0.15.0 removed `Ctx::execute_pending_job`, which the plugin used to step through jobs one at a time against a job budget | Ported: the plugin steps with QuickJS's `JS_ExecutePendingJob` itself (one small, documented `unsafe` function), so every job counts against the budget (100,000) as before; an endless chain, a recursive `queueMicrotask` and a self-resolving thenable all end as `limit` (§6) |
 
 ## 1. Where the code comes from, and whether it matches upstream
 
@@ -221,28 +221,33 @@ deadline and memory.
 
 rquickjs 0.15.0 replaced `Ctx::execute_pending_job` (one job, `bool`)
 with `Ctx::drain_jobs` (the whole queue, `Result<(), JobError>`). The
-plugin stepped through jobs to enforce a job budget, so:
+plugin needs one step per job, both for its job budget and to see a stop
+between jobs, so `src/runtime.rs` steps with QuickJS's own
+`JS_ExecutePendingJob`.
 
-- **Draining.** `drain_jobs` in `src/runtime.rs` runs the queue until it
-  is empty or the run stops. A job interrupted by a stop ends the drain.
-  Any other failed job (out of memory) is dropped, and the drain goes on,
-  as rquickjs documents.
-- **The budget** is now 100,000 promises per run, counted by QuickJS's
-  promise hook `Init` (`install_job_counter`). Every job of a promise
-  chain creates at least one promise. In QuickJS-NG 0.18, `Before` fires
-  only around async functions, not before every reaction job, so it
-  cannot be the count.
-  - Past the budget the run stops (`Stop::Jobs`), the interrupt handler
-    interrupts every further job, and the run ends as `limit`: "the job
-    budget ran out".
-  - The old test `a_promise_that_runs_out_of_jobs_says_so` passes
-    unchanged, for a chain whose promises wait on each other and for one
-    left running after the script finished.
-- **The budget fires before QuickJS's memory limit.** Measured: a chain of
-  the first kind exhausts a 56 MiB limit after about 59,000 jobs, which is
-  over 100,000 promises. Without the count, the run would end as a
-  misleading script error there, or, for the second kind, run until the
-  instruction budget.
+- **One `#[allow(unsafe_code)]` function** (`execute_pending_job`),
+  documented with its safety argument:
+  - it runs inside `Context::with`, so the runtime's lock is held;
+  - QuickJS lends the job's context without a reference, as rquickjs'
+    own `job_error::execute_pending_job` reads it;
+  - a failed job's pending exception is taken and dropped through
+    rquickjs' safe `Ctx::catch` (the runtime has exactly one context).
+
+  Like `src/clock.rs`, it is the only unsafe code in the plugin besides
+  rquickjs. The crate stays `#![deny(unsafe_code)]`.
+- **Every job counts**, whatever it is: a promise reaction, a thenable's
+  resolution or a `queueMicrotask` callback. Past `MAX_JOBS` (100,000) the
+  run ends as `limit`, "the job budget ran out".
+- **Tests:** `a_promise_that_runs_out_of_jobs_says_so` (unchanged since
+  0.14.0) and `microtasks_and_a_self_resolving_thenable_run_out_of_jobs`.
+  The second covers a recursive `queueMicrotask`, in the background and
+  awaited, and a thenable that resolves with itself, in the background
+  and as the script's value. Each ends as `limit` within seconds.
+- **A first port was refused in review.** It counted promises created
+  with QuickJS's promise hook (`Init`). Jobs that create no promise
+  (`queueMicrotask`, a self-resolving thenable) ran past that budget with
+  flat memory until the run's time limit. Counting jobs, as above,
+  replaced it.
 
 ## 7. Before Scripts leaves `held`
 

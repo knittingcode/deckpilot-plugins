@@ -38,10 +38,11 @@ with its fuel, epoch and memory limits.
     stops on Stop or at the end of the run's time, plus a guest-side
     instruction budget;
   - 4,096 bridge calls and 8,192 polls;
-  - a job budget: at most 100,000 promises per run, counted by QuickJS's
-    promise hook (`Init`). rquickjs 0.15 drains the job queue as a whole,
-    so an endless promise chain is stopped by this count, through the
-    interrupt handler, as `limit`;
+  - a job budget: at most 100,000 queued jobs per run (promise reactions,
+    thenable resolutions, `queueMicrotask` callbacks), each counted as it
+    runs: the plugin steps through QuickJS's `JS_ExecutePendingJob` itself,
+    since rquickjs 0.15 only drains the queue whole. An endless chain,
+    microtask loop or self-resolving thenable ends as `limit`;
   - logs: 1,000 lines or 256 KiB, then one "…truncated" line.
 
   A stop is final: QuickJS interrupts cannot be caught (no `catch` or

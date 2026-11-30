@@ -1100,6 +1100,27 @@ fn a_promise_that_runs_out_of_jobs_says_so() {
     assert!(message.contains("job budget ran out"), "{message}");
 }
 
+/// Jobs that create no promise still count: every job is one step of the
+/// budget (rquickjs 0.15 steps through `JS_ExecutePendingJob` for that).
+/// A recursive `queueMicrotask` and a thenable that resolves with itself
+/// both end at the job budget, quickly and with flat memory, never at the
+/// run's time limit.
+#[test]
+fn microtasks_and_a_self_resolving_thenable_run_out_of_jobs() {
+    for src in [
+        "queueMicrotask(function f() { queueMicrotask(f) }); 'done'",
+        "(async () => { await new Promise(r => queueMicrotask(function f() { queueMicrotask(f) })) })()",
+        "const t = { then(resolve) { resolve(t) } }; Promise.resolve(t); 'done'",
+        "const t = { then(resolve) { resolve(t) } }; Promise.resolve(t)",
+    ] {
+        let started = std::time::Instant::now();
+        let (code, message) = failed(run_mock(&Mock::new(src)));
+        assert_eq!(code, "limit", "{src}: {message}");
+        assert!(message.contains("job budget ran out"), "{src}: {message}");
+        assert!(started.elapsed().as_secs() < 60, "{src}: too slow");
+    }
+}
+
 #[test]
 fn the_unhandled_rejection_named_is_the_one_still_unhandled() {
     let src = "const a = Promise.reject(new Error('first')); Promise.reject(new TypeError('second')); a.catch(() => {}); 'done'";
