@@ -59,7 +59,7 @@ with a new version of every official plugin; the tooling pin
 | --- | --- | --- | --- |
 | `deckpilot.docker` | 0.1.1 (0.1.0) | `device`, `profile`, `resources`, `tools` (docker) | released, exactly the reviewed policy |
 | `deckpilot.git` | 0.1.1 (0.1.0) | `device`, `profile`, `resources`, `tools` (git) | released, exactly the reviewed policy |
-| `deckpilot.projects` | 0.2.0 (0.1.0; 0.1.1 released and bundled) | `hostViews`, `profile`, `projectContext`, `resources` | released at plugin API 1.12: 0.2.0 declares the typed repository variables, exactly the reviewed policy's 0.2.0 entry; compared with the files DeckPilot reviewed for it (`crates/deckpilot-plugin-registry/publisher/reviewed/deckpilot.projects-0.2.0/` at the pin) until DeckPilot bundles it |
+| `deckpilot.projects` | 0.3.0 (0.1.0; 0.1.1 bundled; 0.2.0 released at plugin API 1.12) | `hostViews`, `profile`, `projectContext`, `resources` (with `open` from 0.3.0) | **held ahead of the pin** (`hostApi` 1.13): 0.3.0 adds `open-repository` (`repository.open`); compared with the files DeckPilot reviewed for 0.2.0, only the additions of 1.13 differ; built and tested, never packaged or released ("A released plugin held ahead" below) |
 | `deckpilot.workflows` | 0.1.1 (0.1.0) | `hostViews` | released, exactly the reviewed policy |
 | `deckpilot.workspace` | 0.1.1 (0.1.0) | `openUrl` (`fromParams`), `profile`, `resources` | released, exactly the reviewed policy |
 | `deckpilot.git-providers` | 0.1.0 (new) | `connections`, `dialogs`, `openUrl` (`connections`) | **held ahead of the pin** (`hostApi` 1.14): built and tested, never packaged or released |
@@ -73,8 +73,8 @@ None of the five is `held` for its privileged kinds any more (2026-11-21,
 owner-authorized, after the security review of DeckPilot's
 `docs/marketplace/publisher-review-request.md` opened the gate here and in
 DeckPilot for exactly `privileged-policy.json`). `deckpilot.projects` is
-held again, but only ahead of the pin: its 0.2.0 needs plugin API 1.12
-(below), and its released 0.1.1 stays what DeckPilot bundles. Each of the
+held again, but only ahead of the pin: its 0.3.0 needs plugin API 1.13
+(below), and its released 0.2.0 stays the latest release. Each of the
 other four is a released plugin, so `package --first-party` packages it, `sign-test` signs it with
 throwaway keys and `official-release.yml` accepts its tag
 `deckpilot.<name>--v0.1.1`. Its manifest must stay exactly what the
@@ -166,11 +166,13 @@ shipped.
 ### Held ahead of the pin
 
 A plugin may need a plugin API that no DeckPilot has yet: `deckpilot.scripts`
-needs 1.13 (the `scripts` permission), `deckpilot.git-providers` needs
+needs 1.14 (the `scripts` permission; its constructs were 1.13 until
+DeckPilot gave 1.13 to `repository.open` alone, one level at a time),
+`deckpilot.git-providers` needs
 1.14 (the `connections` permission), `deckpilot.calls` needs 1.16 (the
 `calls` permission, with `contributes.callOverlay` and
-`contributes.layoutTemplates`) and `deckpilot.projects` 0.2.0 needs
-1.12 (the typed repository variables, no new permission). `tools/check-official.py` fixes each
+`contributes.layoutTemplates`) and `deckpilot.projects` 0.3.0 needs
+1.13 (`repository.open`, no new permission kind). `tools/check-official.py` fixes each
 id's level and new permission kinds (`AHEAD_OF_PIN`). The plugin's
 `plugins.json` entry is `held` with `hostApi`, exactly that level, accepted
 only while the pinned plugin API is lower; a pin that reaches it fails until
@@ -232,69 +234,94 @@ here):
    trigger no microphone or camera permission prompt, and the release tag
    `deckpilot.calls--v0.1.0`, which only the owner authorizes.
 
-#### A released plugin held ahead: `deckpilot.projects` 0.2.0
+#### A released plugin held ahead: `deckpilot.projects` 0.3.0
 
-`deckpilot.projects` is released (0.1.1, bundled by DeckPilot) and
-privileged. Its 0.2.0 adds the typed repository variables of plugin API
-1.12 (knittingcode/deckpilot#460): `current.repositories` (`{"type": "map",
-"of": "repository"}`, source `host:project.repositories`) and
-`current.repository` (`{"type": "object", "shape": "repository"}`, source
-`host:project.repository`), both scope `project`, `requires: ["project"]`,
-named in `en` and `pl`. The module is unchanged: the host computes the
-values. Its `AHEAD_OF_PIN` entry is `1.12` with no new permission kinds,
-and `plugins.json` carries `held` and `hostApi: "1.12"`.
+`deckpilot.projects` is released (0.1.1, bundled by DeckPilot; 0.2.0, the
+typed repository variables of plugin API 1.12, released from here) and
+privileged. Its 0.3.0 adds the action `open-repository` of plugin API
+1.13 (DeckPilot's `repository.open`): it opens a repository of the active
+project, or of the project its `projectId` parameter names, in the IDE the
+user chose for it, by the repository's **key** in that project
+(`repository`, never looked up in another project) or by its stable id
+(`repositoryId`). The agent finds the folder and plans the launch without
+a shell; the plugin names no path, program or argument. The module sends
+the operation through the raw host call of guest ABI 1 (`src/open.rs`; the
+SDK pin does not move), with the project it resolved through
+`project.current` or `project.list`, and turns the agent's refusals
+(`no-active-project`, `project-not-in-profile`, `repository-not-in-project`,
+`repository-unbound`, `not-found`, `invalid-path`, `ide-not-found`,
+`not-permitted`) into its codes and messages in `en` and `pl` ("WWW is not
+configured for Shared"). It needs `open` on the `resources` permission:
+the agent passes `repository.open` to the broker only for a manifest of
+`^1.13` or later, in a run the user started, at the rate of
+`resource.open`. `open` is new for this plugin, so updating to 0.3.0 asks
+for consent again; that is expected. Its `AHEAD_OF_PIN` entry is `1.13`
+with no new permission kinds, and `plugins.json` carries `held` and
+`hostApi: "1.13"`.
 
-Unlike a new plugin, it has a contract at the pin (the 0.1.1 release), and
-it is **always compared** with it, missing or not. Only the additions of
-plugin API 1.12 may differ (`tools/check-official.py` `compare_contract`,
-and the plugin's own `src/contract.rs`, the same rule):
+It is compared with the newest files DeckPilot has of an older version
+(`ahead_base`: at the pin, `crates/deckpilot-plugin-registry/publisher/reviewed/deckpilot.projects-0.2.0/`;
+after DeckPilot bundles 0.2.0, its contract), **always**. Only the
+additions of plugin API 1.13 (`AHEAD_ADDITIONS`) may differ
+(`tools/check-official.py` `compare_contract`, and the plugin's own
+`src/contract.rs`, the same rule):
 
-- `version` is newer than the contract's; of `engines`, only `pluginApi`
-  (exactly `^1.12`) and `deckpilot` (`>=0.16.0 <1.0.0`) may differ,
-  `sdk` and any other key stay equal;
-- `contributes.variables` is the contract's list unchanged and in order,
-  followed only by variables of a host source of exactly 1.12, each source
-  at most once, with exactly the fields `id`, `name`, `description`,
-  `valueType`, `scope`, `requires` and `source` (no `sensitive` or
-  `deprecated`), that source's value type, scope `project` and `requires:
-  ["project"]`;
+- `version` is newer than the base's; of `engines`, only `pluginApi`
+  (exactly `^1.13`) and `deckpilot` may differ, `sdk` and any other key
+  stay equal;
+- `contributes.actions` is the base's list unchanged and in order,
+  followed only by `open-repository`, once, with no privileged usage (no
+  `node.changesContext`, no `resource` parameter);
+- `contributes.errorCodes` keeps the base's codes and adds only
+  `repository-not-in-project`, `repository-unbound`, `not-found`,
+  `invalid-path` and `ide-not-found`, each `t:errors.<code>`;
+- `permissions` are the base's, but the `resources` permission adds
+  `open: true` and may name a new justification text
+  (`t:permissions.resourcesOpen`; the base's text stays, unchanged);
+- `contributes.variables` are the base's (1.13 has no host source);
 - the locales are the same files, with no subdirectory; every text of the
-  contract keeps its value, the only new keys are the `t:` texts of the
-  appended variables, and a key reached twice (a dotted key next to a
-  nested one) is refused;
-- every other field (actions, settings, permissions, views, error codes,
-  `statusItems`, `dashboardCards`, ...), `assets/` and `LICENSE` are equal.
+  base keeps its value, the new keys are only the `t:` texts the
+  additions name and new `messages.*` texts of the module, and a key
+  reached twice (a dotted key next to a nested one) is refused;
+- every other field (settings, views, `statusItems`, `dashboardCards`,
+  ...), `assets/` and `LICENSE` are equal.
 
-A changed action, a removed or reordered variable, an appended variable
-without a 1.12 source, a changed locale text or a new permission fails.
-`privileged-policy.json` stays the pin's, byte for byte (it still reviews
-0.1.1); being held, 0.2.0 is not compared with that entry. Its code is
-still frozen: `reviewed-sources.json` records the 0.2.0 bytes, a reviewed
+0.3.0's privileged usages are exactly 0.2.0's (the action adds none);
+only its `permissions` differ from the reviewed 0.2.0 entry.
+`privileged-policy.json` stays the pin's, byte for byte (it reviews 0.1.1
+and 0.2.0); being held, 0.3.0 is not compared with an entry. Its code is
+still frozen: `reviewed-sources.json` records the 0.3.0 bytes, a reviewed
 change. It is refused everywhere a held plugin is (sign-test, `resolve`,
 `release-build`, `official-entry.py`, `check-submission.py`, `publish.yml`,
 `resolve-tag.sh`), and `package` runs `ahead_refused` on it.
 
+The rule of 1.12 (appended variables of its host sources) stays tested on
+0.2.0 held again at 1.12 (`tools/tests/test_check_official.py`,
+`case_ahead`).
+
 **Consequence:** while it is held, `official-release.yml` refuses every
-`deckpilot.projects` tag, so no 0.1.x patch can be released from main. A
-fix to 0.1.1 would need 0.2.0's hold lifted first, or a branch decision by
-the owner.
+`deckpilot.projects` tag, so no 0.2.x patch can be released from main.
 
-**What P8 and P9 must do to release it:**
+**What its release needs** (DeckPilot first, then one reviewed change here):
 
-1. P8 (DeckPilot): the agent's plugin API reaches 1.12 (or later); the
-   privileged policy entry of `deckpilot.projects` becomes 0.2.0 with the
-   two new constructs, `contributes.variables[3].source` and
-   `contributes.variables[4].source` (the host sources
-   `host:project.repositories` and `host:project.repository`), in
-   DeckPilot's `crates/deckpilot-plugin-registry/publisher/privileged-policy.json`
-   and in `official/privileged-policy.json` here, byte-identical, with the
-   security review recorded; and a published DeckPilot provides 1.12.
-2. P9 (here): move the pin (`tools/deckpilot.env`) to that DeckPilot; remove
+1. DeckPilot: the agent's plugin API at 1.13 with `repository.open`
+   (knittingcode/deckpilot `feat/plugin-api-1-13-repository-open`); the
+   privileged policy entry of `deckpilot.projects` 0.3.0 (0.2.0's
+   constructs, unchanged; 0.3.0's exact `permissions`, `resources` with
+   `open: true` and `t:permissions.resourcesOpen`) in
+   `crates/deckpilot-plugin-registry/publisher/privileged-policy.json`
+   with the security review recorded; and 0.3.0's files but the module
+   (`manifest.json`, `LICENSE`, `locales/`, `assets/` of
+   `official/projects`, byte for byte) in
+   `crates/deckpilot-plugin-registry/publisher/reviewed/deckpilot.projects-0.3.0/`.
+2. Here: move the pin (`tools/deckpilot.env`: `DECKPILOT_COMMIT`,
+   `DECKPILOT_VERSION`, `DECKPILOT_PLUGIN_API=1.13`) to that DeckPilot,
+   copy its `privileged-policy.json` and schemas byte for byte, and remove
    `hostApi` and `held` from the `deckpilot.projects` entry of
-   `plugins.json` (a pin that reaches 1.12 fails until `hostApi` is
-   removed); the plugin is then checked like any other, exactly as the
-   reviewed policy admits it.
-3. The release tag `deckpilot.projects--v0.2.0`, which only the owner
+   `plugins.json` (a pin that reaches 1.13 fails until `hostApi` is
+   removed); the plugin is then compared with the reviewed 0.3.0 files and
+   admitted exactly as its policy entry reviews it.
+3. The release tag `deckpilot.projects--v0.3.0`, which only the owner
    authorizes (docs/release-governance.md).
 
 The `ahead_refused` step of `tools/official.sh` runs only when an ahead
@@ -336,7 +363,7 @@ entry: it reaches users only bundled in DeckPilot.
 | --- | --- |
 | `deckpilot.docker` 0.1.1 | the `tools` permission (docker only), the `resources` permission, `resource` action parameters |
 | `deckpilot.git` 0.1.1 | the `tools` permission (git only), the `resources` permission, `resource` action parameters |
-| `deckpilot.projects` 0.1.1 | the `projectContext`, `resources` and `hostViews` permissions, `node.changesContext`, `host:project.*` variable sources, the `projects` view, `statusItems`, `dashboardCards` (0.2.0, held ahead of the pin, adds the sources `host:project.repositories` and `host:project.repository`: P8 records them in both copies) |
+| `deckpilot.projects` 0.1.1 and 0.2.0 | the `projectContext`, `resources` and `hostViews` permissions, `node.changesContext`, `host:project.*` variable sources, the `projects` view, `statusItems`, `dashboardCards` (0.2.0 adds the sources `host:project.repositories` and `host:project.repository`; 0.3.0, held ahead of the pin, adds no construct, only `open` on `resources`) |
 | `deckpilot.workflows` 0.1.1 | the `hostViews` permission and the `workflows` host view |
 | `deckpilot.workspace` 0.1.1 | the `resources` permission, `resource` action parameters, `openUrl.fromParams` |
 

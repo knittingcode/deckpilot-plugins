@@ -10,10 +10,12 @@
 # Moved from DeckPilot's plugins/first-party/projects at the pinned commit
 # (tools/deckpilot.env): ids, action ids, parameters, settings, permissions,
 # dependencies, locales, assets and LICENSE unchanged, only `version` and
-# `repository` differ (src/contract.rs compares). 0.2.0 needs plugin API
-# 1.12 and is held ahead of the pin (official/README.md): besides `version`
-# and `engines`, it only appends the two repository variables of that API
-# (`current.repositories`, `current.repository`) and their locale keys,
+# `repository` differ (src/contract.rs compares). 0.2.0 (released) added
+# the two repository variables of plugin API 1.12. 0.3.0 needs plugin API
+# 1.13 and is held ahead of the pin (official/README.md): besides `version`
+# and `engines`, it only appends the action `open-repository`
+# (`repository.open`, sent through the raw host call: src/open.rs), its
+# error codes, `open` on the `resources` permission and their locale texts,
 # which the contract test also allows, and nothing else. A member of the
 # official/ workspace, built for wasm32-unknown-unknown with the `guest`
 # profile; the rlib crate type lets its native unit tests run with plain
@@ -21,7 +23,7 @@
 [package]
 name = "deckpilot-projects"
 description = "DeckPilot's first-party Projects plugin: switch and inspect the active project"
-version = "0.2.0"
+version = "0.3.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -32,6 +34,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 deckpilot-plugin-sdk.workspace = true
+deckpilot-plugin-guest.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]

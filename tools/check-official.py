@@ -69,9 +69,9 @@ neither cargo nor the manifest schema does:
 * Ahead of the pin (AHEAD_OF_PIN, fixed here, per id): a plugin whose
   manifest needs a plugin API the pinned DeckPilot does not have yet, with
   the new permission kinds of that API it may declare (deckpilot.scripts:
-  1.13, `scripts`; deckpilot.git-providers: 1.14, `connections`;
+  1.14, `scripts`; deckpilot.git-providers: 1.14, `connections`;
   deckpilot.calls: 1.16, `calls`;
-  deckpilot.projects: 1.12, none). Its plugins.json entry must be `held`
+  deckpilot.projects: 1.13, none). Its plugins.json entry must be `held`
   and carry `hostApi`, exactly its AHEAD_OF_PIN level, and only while the
   pinned plugin API is lower (a pin that reaches it fails until `hostApi`
   is removed, and the plugin is then checked like any other). For it
@@ -81,16 +81,27 @@ neither cargo nor the manifest schema does:
   usage. A plugin DeckPilot does not bundle yet may have no contract at
   the pin; a contract that exists, and always that of a bundled plugin, is
   compared with only the additions of that API level allowed
-  (compare_contract with `ahead_api`): `version` newer, `engines` equal
-  but for `pluginApi` and `deckpilot`, `contributes.variables` the
-  contract's list unchanged and in order, then only variables of a host
-  source of exactly that level (HOST_SOURCES: DeckPilot's
-  VariableHostSource, its value type, scope `project`, `requires`
-  ["project"], exactly the fields APPENDED_VARIABLE_FIELDS, each source at
-  most once), the locales the same files (no subdirectory) with every
-  text of the contract unchanged plus only the texts those variables name
-  (a key reached twice, dotted and nested, refused); every other field
-  (JSON-strict), `assets/` and LICENSE equal. Everything else applies (the permission set, the reviewed
+  (compare_contract with `ahead_api`). What it is compared with is the
+  newest version DeckPilot has the files of that is older than ours: the
+  bundled release's contract, or a version its privileged policy reviewed
+  before its release (REVIEWED, ahead_base). Allowed: `version` newer,
+  `engines` equal but for `pluginApi` and `deckpilot`,
+  `contributes.variables` the base's list unchanged and in order, then
+  only variables of a host source of exactly that level (HOST_SOURCES:
+  DeckPilot's VariableHostSource, its value type, scope `project`,
+  `requires` ["project"], exactly the fields APPENDED_VARIABLE_FIELDS, each
+  source at most once); and the additions of AHEAD_ADDITIONS of that level:
+  `contributes.actions` the base's list unchanged and in order, then only
+  actions of the level's ids, each once, with no privileged usage (no
+  `node.changesContext`, no `resource` parameter); `contributes.errorCodes`
+  the base's codes unchanged plus only the level's codes, each
+  `t:errors.<code>`; the base's `resources` permission with `open: true`
+  added and its justification a new text, every other permission equal;
+  the locales the same files (no subdirectory) with every text of the base
+  unchanged plus only the texts those additions name and, at a level that
+  allows it, new `messages.*` texts of the module (a key reached twice,
+  dotted and nested, refused); every other field (JSON-strict), `assets/`
+  and LICENSE equal. Everything else applies (the permission set, the reviewed
   sources, and the privileged policy, which is the pin's: a privileged
   plugin held ahead is not compared with its entry, being held); and the
   kinds of AHEAD_OF_PIN are refused in every manifest but their own
@@ -99,11 +110,14 @@ neither cargo nor the manifest schema does:
   requires the pinned packager to refuse it and its module to import only
   the host ABI, within the package's module cap. deckpilot.projects 0.2.0
   (the typed repository variables) is the released, privileged case: while
-  it is held, no 0.1.x patch of it is released either. Its release (P8,
-  P9) removes `hostApi` and `held` once the pinned DeckPilot has plugin API
-  1.12, its 0.2.0 contract and the privileged policy entry of 0.2.0 (both
-  repositories, the two new host sources as constructs), with a release
-  tag the owner authorizes.
+  it is held, no 0.1.x patch of it is released either. 0.2.0 was released
+  so (plugin API 1.12). 0.3.0 (`open-repository`, plugin API 1.13's
+  `repository.open`) is held the same way, compared with the files
+  DeckPilot reviewed for 0.2.0 (or its 0.2.0 contract); its release
+  removes `hostApi` and `held` once the pinned DeckPilot has plugin API
+  1.13, the privileged policy entry of 0.3.0 and its reviewed files
+  (REVIEWED/deckpilot.projects-0.3.0/), with a release tag the owner
+  authorizes.
 
 --list prints `<path> <id> <version> <package> <kind>` per member, kind
 `plugin`, `held` (a plugin marked held) or `fixture`. Without --list, each
@@ -153,10 +167,29 @@ AHEAD_OF_PIN = {
     # `layoutTemplates`), which the pinned packager refuses as a whole.
     "deckpilot.calls": {"api": "1.16", "kinds": ["calls"]},
     "deckpilot.git-providers": {"api": "1.14", "kinds": ["connections"]},
-    # Released and privileged: its contract at the pin is compared, and only
-    # the additions of 1.12 (AHEAD_ADDITIONS) may differ.
-    "deckpilot.projects": {"api": "1.12", "kinds": []},
-    "deckpilot.scripts": {"api": "1.13", "kinds": ["scripts"]},
+    # Released and privileged: the files DeckPilot has of its last release
+    # are compared, and only the additions of 1.13 (AHEAD_ADDITIONS) may
+    # differ. 1.13 is `repository.open` alone; Scripts moved to 1.14.
+    "deckpilot.projects": {"api": "1.13", "kinds": []},
+    "deckpilot.scripts": {"api": "1.14", "kinds": ["scripts"]},
+}
+# What a released plugin held ahead of the pin at a level may add to the
+# files of its last release besides the variables of that level's host
+# sources (ahead_additions): actions appended by id, error codes, `open` on
+# its `resources` permission (with a new justification text), and new
+# `messages.*` texts of its module. Plugin API 1.13 is DeckPilot's
+# `repository.open` (a repository of a project opened in its IDE, through
+# the existing `resources` grant with `open`): deckpilot.projects'
+# `open-repository` and the operation's error codes. Changing this is a
+# change of this checker, reviewed as tooling.
+AHEAD_ADDITIONS = {
+    "1.13": {
+        "actions": frozenset({"open-repository"}),
+        "errorCodes": frozenset({"repository-not-in-project", "repository-unbound", "not-found", "invalid-path",
+                                 "ide-not-found"}),
+        "resourcesOpen": True,
+        "messages": True,
+    },
 }
 # The variable host sources (DeckPilot's VariableHostSource): the plugin API
 # level that introduced each (`api()`) and the value type it takes
@@ -737,7 +770,7 @@ def main():
                 print(f"{where}: held ahead of the pin (plugin API {host_api}); the pinned DeckPilot has no "
                       "contract for it yet", file=sys.stderr)
             else:
-                theirs = args.deckpilot / CONTRACTS / mid if ahead else contract_of(args.deckpilot, mid, manifest)
+                theirs = ahead_base(args.deckpilot, mid, manifest) if ahead else contract_of(args.deckpilot, mid, manifest)
                 compare_contract(where, directory, manifest, theirs, ahead_api=host_api if ahead else None)
         rows.append((path, mid, manifest.get("version", ""), package, kind))
 
@@ -787,6 +820,30 @@ def contract_of(deckpilot, mid, manifest):
     return deckpilot / CONTRACTS / mid
 
 
+def ahead_base(deckpilot, mid, manifest):
+    """What a plugin held ahead of the pin is compared with: of the files
+    the pinned DeckPilot has of it (the bundled release's contract,
+    CONTRACTS/<id>, and the versions its privileged policy reviewed before
+    their release, REVIEWED/<id>-<version>), the newest version older than
+    ours (deckpilot.projects 0.3.0 at a pin that bundles 0.1.1 and reviewed
+    0.2.0: 0.2.0); the contract when none is older (and the version check
+    then fails)."""
+    ours = version_key(manifest.get("version", ""))
+    contract = deckpilot / CONTRACTS / mid
+    candidates = [contract] + sorted((deckpilot / REVIEWED).glob(f"{mid}-*")) if (deckpilot / REVIEWED).is_dir() else [contract]
+    best, best_version = contract, None
+    for directory in candidates:
+        found = load(directory / "manifest.json") if (directory / "manifest.json").is_file() else None
+        if not isinstance(found, dict) or found.get("id") != mid:
+            continue
+        version = version_key(found.get("version", ""))
+        if version is None or ours is None or version >= ours:
+            continue
+        if best_version is None or version > best_version:
+            best, best_version = directory, version
+    return best
+
+
 def flat_strings(doc, prefix="", out=None, collisions=None):
     """A locale file as {dotted key: value}, objects walked. A dotted key
     reached twice (`{"a": {"b": x}, "a.b": y}`) is recorded in `collisions`
@@ -809,20 +866,37 @@ APPENDED_VARIABLE_FIELDS = frozenset({"id", "name", "description", "valueType", 
 
 
 def ahead_additions(where, manifest, original, api):
-    """What a plugin held ahead of the pin at `api` adds to the contract of
-    its release: `contributes.variables` must be the contract's list,
-    unchanged and in order, then only variables of a host source of exactly
-    that level (with its value type, scope `project`, `requires`
-    ["project"], exactly APPENDED_VARIABLE_FIELDS, each source once). Returns the locale
-    keys those variables name (`t:`), the only keys the locales may add;
-    every other difference is a problem."""
+    """What a plugin held ahead of the pin at `api` adds to the files of its
+    last release (`original`, ahead_base): `contributes.variables` must be
+    the base's list, unchanged and in order, then only variables of a host
+    source of exactly that level (with its value type, scope `project`,
+    `requires` ["project"], exactly APPENDED_VARIABLE_FIELDS, each source
+    once); the additions of AHEAD_ADDITIONS[api] (appended_actions,
+    appended_error_codes, widened_resources). Returns the locale keys those
+    additions name (`t:`), the only keys the locales may add; every other
+    difference is a problem."""
+    allowed = AHEAD_ADDITIONS.get(api, {})
     contributes = manifest.get("contributes") if isinstance(manifest.get("contributes"), dict) else {}
     theirs = original.get("contributes") if isinstance(original.get("contributes"), dict) else {}
+    may_differ = {"variables"} | ({"actions"} if allowed.get("actions") else set()) \
+        | ({"errorCodes"} if allowed.get("errorCodes") else set())
     for key in sorted(set(contributes) | set(theirs)):
-        if key != "variables" and not strict_equal(contributes.get(key), theirs.get(key)):
+        if key not in may_differ and not strict_equal(contributes.get(key), theirs.get(key)):
             problem(f"{where}/manifest.json: `contributes.{key}` differs from DeckPilot's contract at the "
                     f"pinned commit; held ahead of the pin (plugin API {api}), it may only append variables "
-                    f"of the host sources of {api}")
+                    f"of the host sources of {api}" + (", the actions and error codes of " + api if allowed else ""))
+    keys = appended_variables(where, contributes, theirs, api)
+    if allowed.get("actions"):
+        keys |= appended_actions(where, contributes, theirs, api, allowed["actions"])
+    if allowed.get("errorCodes"):
+        keys |= appended_error_codes(where, contributes, theirs, api, allowed["errorCodes"])
+    keys |= widened_resources(where, manifest, original, api, bool(allowed.get("resourcesOpen")))
+    return keys
+
+
+def appended_variables(where, contributes, theirs, api):
+    """The variables appended to the base's, each of a host source of
+    exactly `api`; returns the locale keys they name."""
     ours_vars = contributes.get("variables") or []
     base = theirs.get("variables") or []
     if not isinstance(ours_vars, list) or not isinstance(base, list) or len(ours_vars) < len(base) \
@@ -859,10 +933,107 @@ def ahead_additions(where, manifest, original, api):
     return keys
 
 
-def compare_ahead_locales(where, ours, theirs, added):
+def t_keys(value):
+    """Every `t:` text anywhere in a JSON value, as locale keys."""
+    if isinstance(value, dict):
+        return set().union(*(t_keys(v) for v in value.values())) if value else set()
+    if isinstance(value, list):
+        return set().union(*(t_keys(v) for v in value)) if value else set()
+    return {value[2:]} if isinstance(value, str) and value.startswith("t:") else set()
+
+
+def appended_actions(where, contributes, theirs, api, ids):
+    """The actions appended to the base's: the base's list unchanged and in
+    order, then only actions of `ids` (each once), none with a privileged
+    usage (`node.changesContext`, a `resource` parameter): an action of a
+    newer plugin API widens nothing the privileged policy reviews. Returns
+    the locale keys they name."""
+    ours = contributes.get("actions") or []
+    base = theirs.get("actions") or []
+    if not isinstance(ours, list) or not isinstance(base, list) or len(ours) < len(base) \
+            or not strict_equal(ours[:len(base)], base):
+        problem(f"{where}/manifest.json: `contributes.actions` does not begin with DeckPilot's contract "
+                "unchanged and in order; an action of the release is never changed, removed or moved")
+        return set()
+    keys, seen = set(), {a.get("id") for a in base if isinstance(a, dict)}
+    for i, action in enumerate(ours[len(base):], start=len(base)):
+        at = f"{where}/manifest.json: contributes.actions[{i}]"
+        aid = action.get("id") if isinstance(action, dict) else None
+        if aid not in ids:
+            problem(f"{at}: `{aid}` is appended, but held ahead of the pin (plugin API {api}) only "
+                    f"{sorted(ids)} may be")
+            continue
+        if aid in seen:
+            problem(f"{at}: `{aid}` is declared twice")
+        seen.add(aid)
+        usages = [path for path, _ in privileged_usages({"contributes": {"actions": [action]}})]
+        if usages:
+            problem(f"{at}: `{aid}` has a privileged usage ({', '.join(usages)}); an appended action has none")
+        keys |= t_keys(action)
+    return keys
+
+
+def appended_error_codes(where, contributes, theirs, api, codes):
+    """The error codes added to the base's: the base's unchanged, plus only
+    `codes`, each `t:errors.<code>`. Returns the locale keys they name."""
+    ours = contributes.get("errorCodes") or {}
+    base = theirs.get("errorCodes") or {}
+    if not isinstance(ours, dict) or not isinstance(base, dict):
+        problem(f"{where}/manifest.json: `contributes.errorCodes` is not an object")
+        return set()
+    for code in sorted(base):
+        if code not in ours or not strict_equal(ours[code], base[code]):
+            problem(f"{where}/manifest.json: contributes.errorCodes.{code} differs from DeckPilot's contract "
+                    "(an error code of the release is never changed or removed)")
+    keys = set()
+    for code in sorted(set(ours) - set(base)):
+        if code not in codes:
+            problem(f"{where}/manifest.json: contributes.errorCodes.{code} is added, but held ahead of the pin "
+                    f"(plugin API {api}) only {sorted(codes)} may be")
+        elif ours[code] != f"t:errors.{code}":
+            problem(f"{where}/manifest.json: contributes.errorCodes.{code} is `t:errors.{code}`")
+        else:
+            keys.add(f"errors.{code}")
+    return keys
+
+
+def widened_resources(where, manifest, original, api, allowed):
+    """`permissions`: the base's, but at a level that allows it, its
+    `resources` permission may add `open: true` with a new justification
+    text (the base's text stays, unchanged). Returns that text's key."""
+    ours, base = manifest.get("permissions"), original.get("permissions")
+    if strict_equal(ours, base):
+        return set()
+    def fail():
+        problem(f"{where}/manifest.json: `permissions` differs from DeckPilot's contract at the pinned commit"
+                + (f"; held ahead of the pin (plugin API {api}), only `open` may be added to `resources`"
+                   if allowed else ""))
+        return set()
+    if not allowed or not isinstance(ours, list) or not isinstance(base, list) or len(ours) != len(base):
+        return fail()
+    keys = set()
+    for mine, theirs in zip(ours, base):
+        if strict_equal(mine, theirs):
+            continue
+        if not isinstance(mine, dict) or not isinstance(theirs, dict) or theirs.get("kind") != "resources" \
+                or "open" in theirs or mine.get("open") is not True:
+            return fail()
+        rest = {k: v for k, v in mine.items() if k not in ("open", "justification")}
+        if not strict_equal(rest, {k: v for k, v in theirs.items() if k != "justification"}):
+            return fail()
+        text = mine.get("justification")
+        if text != theirs.get("justification"):
+            if not isinstance(text, str) or not text.startswith("t:") or text[2:] in t_keys(base):
+                return fail()
+            keys.add(text[2:])
+    return keys
+
+
+def compare_ahead_locales(where, ours, theirs, added, messages=False):
     """The locales of a plugin held ahead of the pin: the same files as the
-    contract; every key of the contract with the same value; new keys only
-    those its added variables name."""
+    base; every key of the base with the same value; new keys only those
+    its additions name and, with `messages`, `messages.*` texts of the
+    module."""
     def names(base):
         return sorted(str(p.relative_to(base)) for p in base.rglob("*")) if base.is_dir() else []
     a, b = names(ours / "locales"), names(theirs / "locales")
@@ -890,11 +1061,11 @@ def compare_ahead_locales(where, ours, theirs, added):
                 problem(f"{where}/locales/{name}: `{key}` differs from DeckPilot's at the pinned commit (an "
                         "existing text is never changed or removed)")
         for key in sorted(set(mine) - set(original)):
-            if key not in added:
-                problem(f"{where}/locales/{name}: `{key}` is added, but no appended variable names it; held "
-                        "ahead of the pin, the locales only add the texts of the added variables")
+            if key not in added and not (messages and key.startswith("messages.")):
+                problem(f"{where}/locales/{name}: `{key}` is added, but no addition names it; held "
+                        "ahead of the pin, the locales only add the texts of the additions")
         for key in sorted(added - set(mine)):
-            problem(f"{where}/locales/{name}: `{key}`, a text of an appended variable, is missing")
+            problem(f"{where}/locales/{name}: `{key}`, a text of an addition, is missing")
 
 
 def compare_contract(where, ours, manifest, theirs, ahead_api=None):
@@ -919,7 +1090,7 @@ def compare_contract(where, ours, manifest, theirs, ahead_api=None):
     elif ahead_api is not None and ours_v == theirs_v:
         problem(f"{where}/manifest.json: version {manifest.get('version')} is DeckPilot's contract's; held ahead "
                 f"of the pin (plugin API {ahead_api}), it is a newer version")
-    moved = MOVED_FIELDS if ahead_api is None else (*MOVED_FIELDS, "engines", "contributes")
+    moved = MOVED_FIELDS if ahead_api is None else (*MOVED_FIELDS, "engines", "contributes", "permissions")
     for key in sorted(set(manifest) | set(original)):
         if key not in moved and not strict_equal(manifest.get(key), original.get(key)):
             problem(f"{where}/manifest.json: `{key}` differs from DeckPilot's {theirs.name} at the pinned "
@@ -935,7 +1106,8 @@ def compare_contract(where, ours, manifest, theirs, ahead_api=None):
                     "commit beyond `pluginApi` and `deckpilot`")
     added = ahead_additions(where, manifest, original, ahead_api) if ahead_api is not None else set()
     if ahead_api is not None:
-        compare_ahead_locales(where, ours, theirs, added)
+        compare_ahead_locales(where, ours, theirs, added,
+                              messages=bool(AHEAD_ADDITIONS.get(ahead_api, {}).get("messages")))
 
     def files(base):
         return sorted(str(p.relative_to(base)) for p in base.rglob("*") if p.is_file()) if base.is_dir() else []

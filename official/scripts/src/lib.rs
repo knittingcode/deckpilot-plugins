@@ -21,7 +21,7 @@
 //!   column. No bridge op.
 //!
 //! The bridge ops are served by the agent (P6); without them `run` fails
-//! with `unsupported` and runs nothing. The manifest needs plugin API 1.13,
+//! with `unsupported` and runs nothing. The manifest needs plugin API 1.14,
 //! so this plugin is `held` in `official/plugins.json` and not released
 //! (`../README.md`).
 #![deny(unsafe_code)]
@@ -54,7 +54,7 @@ pub fn plugin() -> Plugin {
         .action(
             Action::new("run", run_action)
                 // A script id (the manifest's `{"type": "script"}` kind,
-                // plugin API 1.13); the guest sees its value as text.
+                // plugin API 1.14); the guest sees its value as text.
                 .param(Param::text("script").required().max_length(64))
                 .param(Param::text("inputs").max_length(MAX_INPUTS)),
         )

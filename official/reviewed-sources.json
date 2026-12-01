@@ -1,5 +1,4 @@
 {
-  "$comment": "The reviewed code of the privileged official plugins (official/privileged-policy.json): the sha256 of Cargo.toml, manifest.json and every file under src/. tools/check-official.py fails on any other file, a missing one or other bytes, in the required Repository hygiene job and in official.sh check. These are the sources that build the released, reviewed modules (the released-pins guard of official.sh sign-test proves the modules). Changing a privileged plugin's code means changing this file: a reviewed change, like the policy. Regenerate with python3 -I tools/check-official.py --root official --print-reviewed-sources.",
   "reviewedSourcesVersion": 1,
   "plugins": [
     {
@@ -31,13 +30,14 @@
     {
       "id": "deckpilot.projects",
       "path": "projects",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "files": {
-        "Cargo.toml": "3009d227071fa63fe965e57feba947081af519d7c0a5346f0296e18b77bfb221",
-        "manifest.json": "30b4feafe7cafd59bc8c10ea566e820f0cdbbe09cac030e0934a48f9f4c18668",
-        "src/contract.rs": "21de06f802d780c707078e0214865b48582071948bc1c52fc500436bc0d3b914",
-        "src/lib.rs": "ef2d3f72ff2964beece5b911b36a00fb8634a7379fade3aee344e3229c01b80e",
-        "src/tests.rs": "4fcb7e7efe465816073858b4f9e9c0cf99f3007d1b6d2245bf20268cc45c3c21"
+        "Cargo.toml": "bfddef63615afce2e4d98aaf08a0ef521dc4f39e4f42db67e15b2cd4922eef4d",
+        "manifest.json": "85e410417e1b4c73ed11bfb0935875a27bb9abb34a464be1dc20d87dac4d588c",
+        "src/contract.rs": "6de064791127cb9d63a31e597bd404ff96c39396fa73c5ce7d3466170f4750c2",
+        "src/lib.rs": "b56a6855bf9351aa8055884707c5bf9538f118f2c6515d7d0bbbcae843785de8",
+        "src/open.rs": "c6b5b09b6d2ff0f807cd661f0db43b8cb58dc4a558f26ffcb7e43131fef86709",
+        "src/tests.rs": "d111e6edfe61ec3cfb285ad2931c23b5acab8c60b56c62093d91f8e02155933e"
       }
     },
     {

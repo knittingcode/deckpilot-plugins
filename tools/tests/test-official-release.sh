@@ -212,13 +212,19 @@ expect fail "the pinned verifier accepts one signature alone" "accept .* alone: 
 echo "== held plugins (official/plugins.json \`held\`): no release"
 # The committed plugins.json holds none for its privileged kinds: the five
 # privileged plugins are released plugins (--release accepts each, at its
-# manifest version; deckpilot.projects 0.2.0 since the pin provides plugin
-# API 1.12), but any held ahead of the pin, which --release refuses.
+# manifest version), but any held ahead of the pin, which --release refuses
+# (deckpilot.projects 0.3.0 while the pin lacks plugin API 1.13: exactly
+# while plugins.json gives it `hostApi`).
 . "$root/tools/deckpilot.env"
 privileged="deckpilot.docker deckpilot.git deckpilot.projects deckpilot.workflows deckpilot.workspace"
 ahead_ids=" $(python3 -I "$root/tools/check-official.py" --root "$root/official" --commit "$DECKPILOT_SDK_COMMIT" \
   --app-version "$DECKPILOT_VERSION" --plugin-api "$DECKPILOT_PLUGIN_API" --ahead | cut -d' ' -f1 | tr '\n' ' ') "
-[[ $ahead_ids != *" deckpilot.projects "* ]] && ok "deckpilot.projects is not held ahead of the pin (it has plugin API $DECKPILOT_PLUGIN_API)" || bad "ahead: $ahead_ids"
+projects_host_api=$(python3 -I -c 'import json, sys; print(next(e for e in json.load(open(sys.argv[1]))["plugins"] if e["id"] == "deckpilot.projects").get("hostApi", ""))' "$root/official/plugins.json")
+if [ -n "$projects_host_api" ]; then
+  [[ $ahead_ids == *" deckpilot.projects "* ]] && ok "deckpilot.projects is held ahead of the pin (plugin API $projects_host_api)" || bad "ahead: $ahead_ids"
+else
+  [[ $ahead_ids != *" deckpilot.projects "* ]] && ok "deckpilot.projects is not held ahead of the pin (it has plugin API $DECKPILOT_PLUGIN_API)" || bad "ahead: $ahead_ids"
+fi
 for pid in $privileged; do
   if [[ $ahead_ids == *" $pid "* ]]; then
     expect fail "$pid, held ahead of the pin, is not a released official plugin" "is not a released official plugin" -- \

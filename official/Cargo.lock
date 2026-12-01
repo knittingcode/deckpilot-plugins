@@ -239,8 +239,9 @@ dependencies = [
 
 [[package]]
 name = "deckpilot-projects"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
+ "deckpilot-plugin-guest",
  "deckpilot-plugin-sdk",
  "jsonschema",
  "serde_json",

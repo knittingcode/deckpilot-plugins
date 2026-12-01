@@ -13,14 +13,22 @@
 //! and `repository` (the source lives here).
 //!
 //! Held ahead of the pin (`hostApi` in `official/plugins.json`: this
-//! version needs a plugin API the pinned DeckPilot lacks), the only other
-//! differences are the additions of that API level, the same rule as
+//! version needs a plugin API the pinned DeckPilot lacks), it is compared
+//! with the newest version DeckPilot has the files of that is older than
+//! ours (the bundled contract, or a version its privileged policy reviewed
+//! before the release: `ahead_base`), and the only other differences are
+//! the additions of that API level, the same rule as
 //! `tools/check-official.py`: `version` is newer, `engines` may differ
 //! (`pluginApi` is exactly `^<hostApi>`), `contributes.variables` is the
-//! contract's list unchanged as a prefix followed only by variables of a
-//! host source of exactly that level (with its value type, scope
-//! `project`), and the locales keep every text of the contract and add only
-//! the texts those variables name. Anything else still fails.
+//! base's list unchanged as a prefix followed only by variables of a host
+//! source of exactly that level (with its value type, scope `project`);
+//! at a level of `additions` (1.13: `repository.open`), the base's actions
+//! unchanged as a prefix followed only by that level's actions (no
+//! privileged usage), the base's error codes plus only that level's, and
+//! `open` added to the `resources` permission with a new justification
+//! text; and the locales keep every text of the base and add only the
+//! texts those additions name, and `messages.*` texts of the module.
+//! Anything else still fails.
 //!
 //! A pinned DeckPilot without this contract fails the test: the comparison
 //! is never skipped.
@@ -58,6 +66,174 @@ fn host_source(source: &str) -> Option<(&'static str, Value)> {
         "host:project.repository" => ("1.12", json!({"type": "object", "shape": "repository"})),
         _ => return None,
     })
+}
+
+/// What a level lets a plugin held ahead of the pin add besides its host
+/// sources' variables (`AHEAD_ADDITIONS` of `tools/check-official.py`):
+/// action ids, error codes, `open` on `resources`, `messages.*` texts.
+struct Additions {
+    actions: &'static [&'static str],
+    error_codes: &'static [&'static str],
+    resources_open: bool,
+    messages: bool,
+}
+
+fn additions(api: &str) -> Additions {
+    match api {
+        "1.13" => Additions {
+            actions: &["open-repository"],
+            error_codes: &[
+                "repository-not-in-project",
+                "repository-unbound",
+                "not-found",
+                "invalid-path",
+                "ide-not-found",
+            ],
+            resources_open: true,
+            messages: true,
+        },
+        _ => Additions {
+            actions: &[],
+            error_codes: &[],
+            resources_open: false,
+            messages: false,
+        },
+    }
+}
+
+/// Every `t:` text in a JSON value, as locale keys.
+fn t_keys(value: &Value, out: &mut BTreeSet<String>) {
+    match value {
+        Value::Object(map) => map.values().for_each(|v| t_keys(v, out)),
+        Value::Array(items) => items.iter().for_each(|v| t_keys(v, out)),
+        Value::String(text) => {
+            if let Some(key) = text.strip_prefix("t:") {
+                out.insert(key.to_owned());
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The actions this version appends to the base's (only `api`'s, none with
+/// a privileged usage) and the locale keys they name.
+fn added_actions(ours: &Value, theirs: &Value, api: &str) -> BTreeSet<String> {
+    let (a, b) = (
+        list(ours, "/contributes/actions"),
+        list(theirs, "/contributes/actions"),
+    );
+    assert!(
+        a.len() >= b.len() && a[..b.len()] == *b,
+        "the base's actions are not unchanged and in order at the start of ours"
+    );
+    let mut keys = BTreeSet::new();
+    let mut seen: BTreeSet<&str> = b.iter().filter_map(|x| x["id"].as_str()).collect();
+    for action in &a[b.len()..] {
+        let id = action["id"].as_str().unwrap_or_default();
+        assert!(
+            additions(api).actions.contains(&id),
+            "action {id} is appended, but plugin API {api} adds only {:?}",
+            additions(api).actions
+        );
+        assert!(seen.insert(id), "action {id} is declared twice");
+        assert_ne!(
+            action["node"]["changesContext"],
+            json!(true),
+            "action {id}: an appended action changes no context"
+        );
+        for p in list(action, "/parameters") {
+            assert_ne!(
+                p["kind"]["type"], "resource",
+                "action {id}: an appended action has no resource parameter"
+            );
+        }
+        t_keys(action, &mut keys);
+    }
+    keys
+}
+
+/// The error codes this version adds to the base's (only `api`'s, each
+/// `t:errors.<code>`) and the locale keys they name.
+fn added_error_codes(ours: &Value, theirs: &Value, api: &str) -> BTreeSet<String> {
+    let empty = serde_json::Map::new();
+    let a = ours["contributes"]["errorCodes"]
+        .as_object()
+        .unwrap_or(&empty);
+    let b = theirs["contributes"]["errorCodes"]
+        .as_object()
+        .unwrap_or(&empty);
+    for (code, text) in b {
+        assert_eq!(
+            a.get(code),
+            Some(text),
+            "error code {code} of the base changed"
+        );
+    }
+    let mut keys = BTreeSet::new();
+    for (code, text) in a.iter().filter(|(c, _)| !b.contains_key(*c)) {
+        assert!(
+            additions(api).error_codes.contains(&code.as_str()),
+            "error code {code} is added, but plugin API {api} adds only {:?}",
+            additions(api).error_codes
+        );
+        assert_eq!(
+            text,
+            &json!(format!("t:errors.{code}")),
+            "error code {code}"
+        );
+        keys.insert(format!("errors.{code}"));
+    }
+    keys
+}
+
+/// `permissions`: the base's, but at a level that allows it the
+/// `resources` permission adds `open: true` with a new justification text.
+/// The locale key of that text.
+fn widened_permissions(ours: &Value, theirs: &Value, api: Option<&str>) -> BTreeSet<String> {
+    let mut keys = BTreeSet::new();
+    if ours["permissions"] == theirs["permissions"] {
+        return keys;
+    }
+    let allowed = api.is_some_and(|api| additions(api).resources_open);
+    assert!(allowed, "permissions differ from the base's");
+    let (a, b) = (list(ours, "/permissions"), list(theirs, "/permissions"));
+    assert_eq!(a.len(), b.len(), "permissions");
+    let mut base_keys = BTreeSet::new();
+    t_keys(&theirs["permissions"], &mut base_keys);
+    for (mine, base) in a.iter().zip(b) {
+        if mine == base {
+            continue;
+        }
+        assert_eq!(base["kind"], "resources", "only `resources` may widen");
+        assert_eq!(
+            base.get("open"),
+            None,
+            "the base's `resources` has no `open`"
+        );
+        assert_eq!(mine["open"], json!(true), "`resources` adds `open: true`");
+        let strip = |p: &Value, extra: &[&str]| {
+            let mut p = p.clone();
+            let o = p.as_object_mut().unwrap();
+            for k in extra {
+                o.remove(*k);
+            }
+            p
+        };
+        assert_eq!(
+            strip(mine, &["open", "justification"]),
+            strip(base, &["justification"]),
+            "`resources` adds only `open`"
+        );
+        if mine["justification"] != base["justification"] {
+            let key = mine["justification"]
+                .as_str()
+                .and_then(|t| t.strip_prefix("t:"))
+                .expect("a `t:` justification");
+            assert!(!base_keys.contains(key), "a new justification text");
+            keys.insert(key.to_owned());
+        }
+    }
+    keys
 }
 
 /// The variables this version appends to the contract's, checked to be
@@ -170,6 +346,65 @@ fn pinned_commit() -> &'static str {
 /// this version before its release, else `plugins/first-party/contracts/
 /// <id>`, the bundled release's; checked to be the pinned commit.
 fn contract_dir() -> PathBuf {
+    let (checkout, contract) = pinned_dirs();
+    if host_api().is_some() {
+        return ahead_base(&checkout, contract);
+    }
+    // A version DeckPilot's privileged policy reviewed before its release
+    // is locked: its files but the module, shaped like a contract.
+    let reviewed = checkout.join(format!(
+        "{REVIEWED}/deckpilot.{}-{}",
+        name(),
+        ours()["version"].as_str().unwrap()
+    ));
+    if reviewed.join("manifest.json").is_file() {
+        return reviewed;
+    }
+    contract
+}
+
+const REVIEWED: &str = "crates/deckpilot-plugin-registry/publisher/reviewed";
+
+/// Held ahead of the pin: of the files the pinned DeckPilot has of this
+/// plugin (its bundled contract, the versions its privileged policy
+/// reviewed), the newest version older than ours; the contract when none
+/// is.
+fn ahead_base(checkout: &Path, contract: PathBuf) -> PathBuf {
+    let ours = version(&ours());
+    let mut candidates = vec![contract.clone()];
+    if let Ok(entries) = std::fs::read_dir(checkout.join(REVIEWED)) {
+        let prefix = format!("deckpilot.{}-", name());
+        for entry in entries {
+            let path = entry.unwrap().path();
+            if path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.starts_with(&prefix))
+            {
+                candidates.push(path);
+            }
+        }
+    }
+    let mut best: Option<((u64, u64, u64), PathBuf)> = None;
+    for dir in candidates {
+        let Ok(text) = std::fs::read_to_string(dir.join("manifest.json")) else {
+            continue;
+        };
+        let manifest: Value = serde_json::from_str(&text).unwrap();
+        if manifest["id"] != format!("deckpilot.{}", name()) {
+            continue;
+        }
+        let v = version(&manifest);
+        if v < ours && best.as_ref().is_none_or(|(b, _)| v > *b) {
+            best = Some((v, dir));
+        }
+    }
+    best.map_or(contract, |(_, dir)| dir)
+}
+
+/// The pinned checkout (checked to be the pinned commit) and the bundled
+/// release's contract in it.
+fn pinned_dirs() -> (PathBuf, PathBuf) {
     let work = std::env::var_os("DECKPILOT_PLUGINS_WORK")
         .map(PathBuf::from)
         .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.work"));
@@ -186,20 +421,11 @@ fn contract_dir() -> PathBuf {
         "{} is not DeckPilot at the pinned commit: run tools/build-cli.sh",
         checkout.display()
     );
-    // A version DeckPilot's privileged policy reviewed before its release
-    // is locked: its files but the module, shaped like a contract.
-    let reviewed = checkout.join(format!(
-        "crates/deckpilot-plugin-registry/publisher/reviewed/deckpilot.{}-{}",
-        name(),
-        ours()["version"].as_str().unwrap()
-    ));
-    if reviewed.join("manifest.json").is_file() {
-        return reviewed;
-    }
-    checkout.join(format!(
+    let contract = checkout.join(format!(
         "plugins/first-party/contracts/deckpilot.{}",
         name()
-    ))
+    ));
+    (checkout, contract)
 }
 
 /// DeckPilot's contract manifest of this plugin at the pinned commit.
@@ -255,6 +481,10 @@ fn same_id_as_deckpilot() {
 #[test]
 fn same_actions_and_parameters_as_deckpilot() {
     let (ours, theirs) = (ours(), deckpilot_manifest());
+    if let Some(api) = host_api() {
+        added_actions(&ours, &theirs, &api);
+        return;
+    }
     let (a, b) = (
         list(&ours, "/contributes/actions"),
         list(&theirs, "/contributes/actions"),
@@ -285,17 +515,27 @@ fn same_settings_credentials_and_permissions_as_deckpilot() {
         keys(list(&theirs, "/contributes/credentials"), "key"),
         "credential slots"
     );
-    assert_eq!(ours["permissions"], theirs["permissions"], "permissions");
     let Some(api) = host_api() else {
+        assert_eq!(ours["permissions"], theirs["permissions"], "permissions");
         assert_eq!(ours["contributes"], theirs["contributes"], "contributes");
         return;
     };
+    widened_permissions(&ours, &theirs, Some(&api));
     added_variables(&ours, &theirs, &api);
+    added_actions(&ours, &theirs, &api);
+    added_error_codes(&ours, &theirs, &api);
     let (mut a, mut b) = (ours["contributes"].clone(), theirs["contributes"].clone());
     for c in [&mut a, &mut b] {
-        c.as_object_mut().unwrap().remove("variables");
+        let c = c.as_object_mut().unwrap();
+        c.remove("variables");
+        if !additions(&api).actions.is_empty() {
+            c.remove("actions");
+        }
+        if !additions(&api).error_codes.is_empty() {
+            c.remove("errorCodes");
+        }
     }
-    assert_eq!(a, b, "contributes, but for the appended variables");
+    assert_eq!(a, b, "contributes, but for the additions of {api}");
 }
 
 #[test]
@@ -329,13 +569,14 @@ fn only_version_and_repository_differ_from_deckpilot() {
         object.remove("version");
         object.remove("repository");
         if api.is_some() {
-            // `contributes` is compared, but for the appended variables,
-            // by same_settings_credentials_and_permissions_as_deckpilot;
+            // `contributes` and `permissions` are compared, but for the
+            // additions, by same_settings_credentials_and_permissions_as_deckpilot;
             // of `engines`, only the host it needs may differ.
             let engines = object["engines"].as_object_mut().unwrap();
             engines.remove("pluginApi");
             engines.remove("deckpilot");
             object.remove("contributes");
+            object.remove("permissions");
         }
     }
     assert_eq!(ours, theirs);
@@ -377,12 +618,23 @@ fn same_shipped_files_as_deckpilot() {
     );
     let names = |f: &[(String, Vec<u8>)]| f.iter().map(|(n, _)| n.clone()).collect::<Vec<_>>();
     assert_eq!(names(&a), names(&b), "shipped files");
-    let added = host_api().map(|api| added_variables(&ours(), &deckpilot_manifest(), &api));
+    let added = host_api().map(|api| {
+        let (ours, theirs) = (ours(), deckpilot_manifest());
+        let mut keys = added_variables(&ours, &theirs, &api);
+        if !additions(&api).actions.is_empty() {
+            keys.extend(added_actions(&ours, &theirs, &api));
+        }
+        if !additions(&api).error_codes.is_empty() {
+            keys.extend(added_error_codes(&ours, &theirs, &api));
+        }
+        keys.extend(widened_permissions(&ours, &theirs, Some(&api)));
+        (keys, additions(&api).messages)
+    });
     for ((name, ours), (_, theirs)) in a.iter().zip(&b) {
         match &added {
             // Held ahead of the pin: a locale keeps every text of the
             // contract and adds only those of the appended variables.
-            Some(added) if name.starts_with("locales/") => {
+            Some((added, messages)) if name.starts_with("locales/") => {
                 let (ours, theirs) = (flat(ours), flat(theirs));
                 for (key, text) in &theirs {
                     assert_eq!(
@@ -391,13 +643,23 @@ fn same_shipped_files_as_deckpilot() {
                         "{name}: `{key}` differs from DeckPilot's"
                     );
                 }
-                let new: BTreeSet<&String> =
-                    ours.keys().filter(|k| !theirs.contains_key(*k)).collect();
-                assert_eq!(
-                    new,
-                    added.iter().collect(),
-                    "{name}: the added keys are exactly the texts of the appended variables"
-                );
+                let new: BTreeSet<&String> = ours
+                    .keys()
+                    .filter(|k| !theirs.contains_key(*k))
+                    .filter(|k| !(*messages && k.starts_with("messages.")))
+                    .collect();
+                for key in &new {
+                    assert!(
+                        added.contains(*key),
+                        "{name}: `{key}` is added, but no addition names it"
+                    );
+                }
+                for key in added {
+                    assert!(
+                        ours.contains_key(key),
+                        "{name}: `{key}`, a text of an addition, is missing"
+                    );
+                }
             }
             _ => assert!(ours == theirs, "{name} differs from DeckPilot's"),
         }

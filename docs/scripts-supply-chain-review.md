@@ -1,7 +1,7 @@
 # Supply-chain review: the C code in deckpilot.scripts
 
 An independent review of the third-party C code that `official/scripts`
-(`deckpilot.scripts` 0.1.0, held at plugin API 1.13) links into its wasm
+(`deckpilot.scripts` 0.1.0, held at plugin API 1.14, 1.13 when this review was made) links into its wasm
 module: QuickJS-NG through the `rquickjs` crates, and the prebuilt
 wasi-libc archive that `rquickjs-sys` vendors. The reviewer wrote none of
 the Scripts code, in either repository.

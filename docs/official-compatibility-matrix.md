@@ -25,7 +25,7 @@ The nine plugins DeckPilot bundles, as this repository builds, signs and
 | `deckpilot.gitlab` | `official/gitlab` | 0.1.2 | 0.1.2 | `>=0.6.0 <1.0.0` | `^1.0` | `network`, `credentials`, `openUrl` | none | 0.1.2: verified, pinned keys (8f3f9b211a1f2bad, 98a1f76b2dddce87) | yes, 0.1.2 (DeckPilot >= 0.11.0) |
 | `deckpilot.jira` | `official/jira` | 0.1.2 | 0.1.2 | `>=0.6.0 <1.0.0` | `^1.0` | `network`, `credentials`, `openUrl` | none | 0.1.2: verified, pinned keys (8f3f9b211a1f2bad, 98a1f76b2dddce87) | yes, 0.1.2 (DeckPilot >= 0.11.0) |
 | `deckpilot.notifications` | `official/notifications` | 0.1.2 | 0.1.2 | `>=0.6.0 <1.0.0` | `^1.0` | `notifications` | none | 0.1.2: verified, pinned keys (8f3f9b211a1f2bad, 98a1f76b2dddce87) | yes, 0.1.2 (DeckPilot >= 0.11.0) |
-| `deckpilot.projects` | `official/projects` | 0.2.0 | 0.1.1 | `>=0.16.0 <1.0.0` | `^1.12` | `projectContext*`, `resources*`, `profile`, `hostViews*` | none | no signed release | no: privileged (bundled in DeckPilot only) |
+| `deckpilot.projects` | `official/projects` | 0.3.0 | 0.1.1 | `>=0.16.0 <1.0.0` | `^1.13` | `projectContext*`, `resources*`, `profile`, `hostViews*` | none | no signed release | no: held (source only; released one at a time by a reviewed change; bundled in DeckPilot only) |
 | `deckpilot.workflows` | `official/workflows` | 0.1.1 | 0.1.1 | `>=0.10.0 <1.0.0` | `^1.9` | `hostViews*` | none | no signed release | no: privileged (bundled in DeckPilot only) |
 | `deckpilot.workspace` | `official/workspace` | 0.1.1 | 0.1.1 | `>=0.10.0 <1.0.0` | `^1.9` | `resources*`, `openUrl`, `profile` | `deckpilot.projects` `>=0.1.0 <1.0.0` (optional) | no signed release | no: privileged (bundled in DeckPilot only) |
 
@@ -35,3 +35,8 @@ Marketplace entry (bundled in DeckPilot only). *Shipped in DeckPilot*: the
 highest version DeckPilot's `released-pins.json` records (the rollback floor of
 `release verify`). *Version*: the source (`official/<name>` once moved, else DeckPilot's
 at the pin).
+
+Held (`official/plugins.json` `held`): the source is on main, built, tested and compared;
+`package --first-party` must refuse it, and it is never signed, released or listed.
+
+* `deckpilot.projects` 0.3.0: 0.3.0 needs plugin API 1.13 (`repository.open`: the action `open-repository` opens a repository of the active project in its IDE, through the `resources` grant with `open`), which no published DeckPilot provides yet: the agent's plugin API 1.13, the privileged policy entry of 0.3.0 and its reviewed files (crates/deckpilot-plugin-registry/publisher/reviewed/deckpilot.projects-0.3.0/) in DeckPilot come first, then the pin move and its release. While it is held, no 0.2.x patch is released from main

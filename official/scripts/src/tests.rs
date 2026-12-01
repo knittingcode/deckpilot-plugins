@@ -1080,8 +1080,8 @@ fn replaced_iterators_species_regexps_and_accessors_do_not_change_the_api() {
 
 /// `check` is the Scripts page's own syntax check (the editor's
 /// diagnostics), never an action a user places: it is hidden from the
-/// Action Library with `deprecated` until plugin API 1.14's `internal`
-/// (which this plugin, at `^1.13`, cannot declare), while the app keeps
+/// Action Library with `deprecated` until the pinned schema and SDK know
+/// `internal` (which this plugin cannot declare yet), while the app keeps
 /// invoking it. No action declares an empty `contexts` list, which
 /// DeckPilot's validator and schema refuse ("declare at least one
 /// context, or leave the field out"). `run` keeps its four contexts.
