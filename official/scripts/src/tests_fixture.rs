@@ -1,9 +1,9 @@
 //! The shared request fixture: `tests/fixtures/script-requests.json` is a
 //! byte-for-byte copy of DeckPilot's
 //! `plugins/runtime/crates/abi/tests/fixtures/script-requests.json`
-//! (version 2: knittingcode/deckpilot PR #481, commit
-//! 33957b3f325fb1f345871fadd6ac56cb47176262, sha256
-//! e09772aa197beb668fd8aa0d33db8daf3dc8a4bab7bddfe52019264e5dd55d30,
+//! (version 2: knittingcode/deckpilot PR #481; its `about` text says plugin
+//! API 1.14 since #585, commit 8c95119b398da6f00353968b0275086e61423e56,
+//! sha256 26857ad3e64a7562e4d00d4787da6583efd58c71308f8810c3585e93e2d1c114,
 //! held by [`the_shared_fixture_is_the_recorded_copy`]). It is the one
 //! contract of the two repositories: never edit it here; change it in
 //! DeckPilot and copy it again.
@@ -42,8 +42,8 @@ use crate::mock::Mock;
 const SCRIPT: &str = "6f1c2a8e-4b1d-4c2e-9a77-0d5b1e3f9c10";
 
 /// The copy's source and digest: DeckPilot #481 at this commit.
-const FIXTURE_COMMIT: &str = "33957b3f325fb1f345871fadd6ac56cb47176262";
-const FIXTURE_SHA256: &str = "e09772aa197beb668fd8aa0d33db8daf3dc8a4bab7bddfe52019264e5dd55d30";
+const FIXTURE_COMMIT: &str = "8c95119b398da6f00353968b0275086e61423e56";
+const FIXTURE_SHA256: &str = "26857ad3e64a7562e4d00d4787da6583efd58c71308f8810c3585e93e2d1c114";
 const FIXTURE_VERSION: u64 = 2;
 
 /// The version the drivers' agent gives a read (the fixture's own).

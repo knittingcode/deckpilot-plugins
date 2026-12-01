@@ -59,7 +59,7 @@ with a new version of every official plugin; the tooling pin
 | --- | --- | --- | --- |
 | `deckpilot.docker` | 0.1.1 (0.1.0) | `device`, `profile`, `resources`, `tools` (docker) | released, exactly the reviewed policy |
 | `deckpilot.git` | 0.1.1 (0.1.0) | `device`, `profile`, `resources`, `tools` (git) | released, exactly the reviewed policy |
-| `deckpilot.projects` | 0.3.0 (0.1.0; 0.1.1 bundled; 0.2.0 released at plugin API 1.12) | `hostViews`, `profile`, `projectContext`, `resources` (with `open` from 0.3.0) | **held ahead of the pin** (`hostApi` 1.13): 0.3.0 adds `open-repository` (`repository.open`); compared with the files DeckPilot reviewed for 0.2.0, only the additions of 1.13 differ; built and tested, never packaged or released ("A released plugin held ahead" below) |
+| `deckpilot.projects` | 0.3.0 (0.1.0; 0.1.1 bundled; 0.2.0 released at plugin API 1.12) | `hostViews`, `profile`, `projectContext`, `resources` (with `open` from 0.3.0) | released at plugin API 1.13: 0.3.0 adds `open-repository` (`repository.open`), exactly the reviewed policy's 0.3.0 entry; compared with the files DeckPilot reviewed for it (`crates/deckpilot-plugin-registry/publisher/reviewed/deckpilot.projects-0.3.0/` at the pin) until DeckPilot bundles it |
 | `deckpilot.workflows` | 0.1.1 (0.1.0) | `hostViews` | released, exactly the reviewed policy |
 | `deckpilot.workspace` | 0.1.1 (0.1.0) | `openUrl` (`fromParams`), `profile`, `resources` | released, exactly the reviewed policy |
 | `deckpilot.git-providers` | 0.1.0 (new) | `connections`, `dialogs`, `openUrl` (`connections`) | **held ahead of the pin** (`hostApi` 1.14): built and tested, never packaged or released |
@@ -72,9 +72,10 @@ The optional dependencies of Docker, Git and Workspace on
 None of the five is `held` for its privileged kinds any more (2026-11-21,
 owner-authorized, after the security review of DeckPilot's
 `docs/marketplace/publisher-review-request.md` opened the gate here and in
-DeckPilot for exactly `privileged-policy.json`). `deckpilot.projects` is
-held again, but only ahead of the pin: its 0.3.0 needs plugin API 1.13
-(below), and its released 0.2.0 stays the latest release. Each of the
+DeckPilot for exactly `privileged-policy.json`). `deckpilot.projects` was
+held ahead of the pin while its 0.3.0 needed plugin API 1.13 (below); the
+pin now provides 1.13, its policy entry and reviewed files, so it is
+released like the others. Each of the
 other four is a released plugin, so `package --first-party` packages it, `sign-test` signs it with
 throwaway keys and `official-release.yml` accepts its tag
 `deckpilot.<name>--v0.1.1`. Its manifest must stay exactly what the
@@ -234,7 +235,15 @@ here):
    trigger no microphone or camera permission prompt, and the release tag
    `deckpilot.calls--v0.1.0`, which only the owner authorizes.
 
-#### A released plugin held ahead: `deckpilot.projects` 0.3.0
+#### A released plugin held ahead: `deckpilot.projects` 0.3.0 (until the 1.13 pin)
+
+Since the pin moved to DeckPilot `8c95119b` (0.17.0, plugin API 1.13, the
+0.3.0 policy entry and reviewed files, knittingcode/deckpilot#585), 0.3.0
+is no longer held: it is compared with
+`publisher/reviewed/deckpilot.projects-0.3.0/` exactly and admitted as its
+policy entry reviews it. What follows is how it was held, and the rule
+`tools/tests/test_check_official.py` keeps testing on a copy that holds it
+again (`case13`).
 
 `deckpilot.projects` is released (0.1.1, bundled by DeckPilot; 0.2.0, the
 typed repository variables of plugin API 1.12, released from here) and

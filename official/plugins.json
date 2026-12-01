@@ -49,9 +49,7 @@
     {
       "path": "projects",
       "id": "deckpilot.projects",
-      "permissions": ["hostViews", "profile", "projectContext", "resources"],
-      "held": "0.3.0 needs plugin API 1.13 (`repository.open`: the action `open-repository` opens a repository of the active project in its IDE, through the `resources` grant with `open`), which no published DeckPilot provides yet: the agent's plugin API 1.13, the privileged policy entry of 0.3.0 and its reviewed files (crates/deckpilot-plugin-registry/publisher/reviewed/deckpilot.projects-0.3.0/) in DeckPilot come first, then the pin move and its release. While it is held, no 0.2.x patch is released from main",
-      "hostApi": "1.13"
+      "permissions": ["hostViews", "profile", "projectContext", "resources"]
     },
     {
       "path": "scripts",
