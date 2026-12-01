@@ -761,13 +761,49 @@ case("projects 0.3.0 held ahead: `open: 1` for true", resources_permission(lambd
      r"`permissions` differs from DeckPilot's", **NO_DP)
 case("projects 0.3.0 held ahead: `resources` widened beyond `open`",
      resources_permission(lambda p: p.update(roles=["x"])), False, r"`permissions` differs from DeckPilot's", **NO_DP)
-case("projects 0.3.0 held ahead: an existing text as the new justification",
-     resources_permission(lambda p: p.update(justification="t:permissions.profile")), False,
-     r"`permissions` differs from DeckPilot's", **NO_DP)
-case("projects 0.3.0 held ahead: the release's justification kept is accepted",
-     then(resources_permission(lambda p: p.update(justification="t:permissions.resources")),
-          *[projects_locale(n, lambda d: d["permissions"].pop("resourcesOpen")) for n in ("en.json", "pl.json")],
-          reviewed_sources_again), True, r"member\(s\) checked", **NO_DP)
+# Opening is consented to under exactly the new text, which DeckPilot's
+# base has in no locale (the review's first LOW).
+for what, text in [("an existing permission's text", "t:permissions.profile"), ("the plugin's name", "t:plugin.name"),
+                   ("the unchanged text", "t:permissions.resources"), ("another new key", "t:permissions.other")]:
+    case(f"projects 0.3.0 held ahead: `open` justified by {what}",
+         then(resources_permission(lambda p, text=text: p.update(justification=text)),
+              *[projects_locale(n, lambda d: d["permissions"].pop("resourcesOpen")) for n in ("en.json", "pl.json")],
+              reviewed_sources_again), False,
+         r"its justification is exactly the new text `t:permissions\.resourcesOpen`", **NO_DP)
+case("projects 0.3.0 held ahead: the new justification text missing in a locale",
+     then(projects_locale("pl.json", lambda d: d["permissions"].pop("resourcesOpen")), reviewed_sources_again), False,
+     r"pl\.json: `permissions\.resourcesOpen`, a text of an addition, is missing", **NO_DP)
+case("projects 0.3.0 held ahead: the new justification key already DeckPilot's",
+     reviewed_sources_again, False, r"`permissions\.resourcesOpen` is DeckPilot's already",
+     deckpilot=lambda dp: [edit_json(dp / REVIEWED_DIR / "deckpilot.projects-0.2.0/locales" / n,
+                                     lambda d: d["permissions"].update(resourcesOpen="x")) for n in ("en.json", "pl.json")])
+# The appended action is exactly its reviewed shape (the review's second
+# LOW): each mutation with the reviewed sources re-hashed, so only the
+# comparison refuses it.
+SHAPE = r"`open-repository` is not its reviewed shape"
+for what, fn in [
+    ("a 1.14 script parameter", lambda a: a["parameters"].append(
+        {"key": "script", "label": "t:params.repository.label", "required": False, "kind": {"type": "script"}})),
+    ("node.openUrl with a url parameter", lambda a: (a["parameters"].append(
+        {"key": "url", "label": "t:params.repository.label", "required": False, "kind": {"type": "text"}}),
+        a["node"].update(openUrl={"param": "url"}))),
+    ("an extra secret output", lambda a: a["node"]["outputs"].append(
+        {"key": "token", "label": "t:outputs.ide", "kind": "secret", "always": False})),
+    ("effect modifies with retrySafe", lambda a: a["node"].update(effect="modifies", retrySafe=True)),
+    ("a required repository", lambda a: a["parameters"][0].update(required=True)),
+    ("a longer key", lambda a: a["parameters"][0]["kind"].update(maxLength=64)),
+    ("an output missing", lambda a: a["node"]["outputs"].pop()),
+    ("another output kind", lambda a: a["node"]["outputs"][6].update(kind="projectKey")),
+    ("a plain-text name", lambda a: a.update(name="Open repository")),
+    ("controls", lambda a: a.update(controls={"key": ["press"]})),
+]:
+    case(f"projects 0.3.0 held ahead: open-repository with {what}", then(open_action(fn), reviewed_sources_again),
+         False, SHAPE, **NO_DP)
+case("projects 0.3.0 held ahead: open-repository's texts are free",
+     then(open_action(lambda a: a.update(name="t:actions.cycle.name")),
+          *[projects_locale(n, lambda d: d["actions"]["open-repository"].pop("name")) for n in ("en.json", "pl.json")],
+          reviewed_sources_again), True,
+     r"member\(s\) checked", **NO_DP)
 case("projects 0.3.0 held ahead: a new permission",
      then(projects(lambda m: m["permissions"].append({"kind": "notifications", "justification": "t:permissions.profile"})),
           policy(lambda d: [e["permissions"].append("notifications") for e in d["plugins"] if e["path"] == PROJECTS])),

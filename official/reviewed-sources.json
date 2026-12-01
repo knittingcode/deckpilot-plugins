@@ -34,10 +34,10 @@
       "files": {
         "Cargo.toml": "bfddef63615afce2e4d98aaf08a0ef521dc4f39e4f42db67e15b2cd4922eef4d",
         "manifest.json": "85e410417e1b4c73ed11bfb0935875a27bb9abb34a464be1dc20d87dac4d588c",
-        "src/contract.rs": "6de064791127cb9d63a31e597bd404ff96c39396fa73c5ce7d3466170f4750c2",
+        "src/contract.rs": "da77ef44ffe787c5bd15c76898da9eb3c1183e74a54d3d4a767c1912ce7d15c3",
         "src/lib.rs": "b56a6855bf9351aa8055884707c5bf9538f118f2c6515d7d0bbbcae843785de8",
-        "src/open.rs": "c6b5b09b6d2ff0f807cd661f0db43b8cb58dc4a558f26ffcb7e43131fef86709",
-        "src/tests.rs": "d111e6edfe61ec3cfb285ad2931c23b5acab8c60b56c62093d91f8e02155933e"
+        "src/open.rs": "fc82eada3ebfa77c1cad6c68bd5d98061dd17b0fd59e4536642eb5f2caabe0bf",
+        "src/tests.rs": "73a94d1e20f2c9e585c488da9219a5953a3aef92f58121fe5297a0fa2b91f34f"
       }
     },
     {

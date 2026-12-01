@@ -92,11 +92,13 @@ neither cargo nor the manifest schema does:
   `requires` ["project"], exactly the fields APPENDED_VARIABLE_FIELDS, each
   source at most once); and the additions of AHEAD_ADDITIONS of that level:
   `contributes.actions` the base's list unchanged and in order, then only
-  actions of the level's ids, each once, with no privileged usage (no
-  `node.changesContext`, no `resource` parameter); `contributes.errorCodes`
+  actions of the level's ids, each once, each exactly its reviewed shape
+  (ACTION_SHAPES, only its `t:` texts free), so with no privileged usage;
+  `contributes.errorCodes`
   the base's codes unchanged plus only the level's codes, each
   `t:errors.<code>`; the base's `resources` permission with `open: true`
-  added and its justification a new text, every other permission equal;
+  added and its justification exactly the level's new key (in no locale
+  of the base, in every locale of ours), every other permission equal;
   the locales the same files (no subdirectory) with every text of the base
   unchanged plus only the texts those additions name and, at a level that
   allows it, new `messages.*` texts of the module (a key reached twice,
@@ -182,15 +184,58 @@ AHEAD_OF_PIN = {
 # the existing `resources` grant with `open`): deckpilot.projects'
 # `open-repository` and the operation's error codes. Changing this is a
 # change of this checker, reviewed as tooling.
+# An appended action must have exactly its reviewed shape (ACTION_SHAPES):
+# every field as written there, but its texts, which are any `t:` key
+# (TEXT, compared by shape_of). `resourcesOpen` is the one justification key
+# the widened `resources` permission must name: new (in no locale of the
+# base), present in every locale.
+TEXT = "<t:text>"
+
+
+def _output(key, kind="text"):
+    return {"key": key, "label": TEXT, "kind": kind, "always": True}
+
+
+def _param(key, kind):
+    return {"key": key, "label": TEXT, "description": TEXT, "required": False, "kind": kind}
+
+
+ACTION_SHAPES = {
+    "open-repository": {
+        "id": "open-repository", "name": TEXT, "description": TEXT, "category": TEXT,
+        "parameters": [
+            _param("repository", {"type": "text", "multiline": False, "maxLength": 32}),
+            _param("projectId", {"type": "project"}),
+            _param("repositoryId", {"type": "text", "multiline": False, "maxLength": 36}),
+        ],
+        "node": {
+            "version": 1, "icon": "folder",
+            "outputs": [_output("projectId"), _output("projectKey", "projectKey"), _output("projectName"),
+                        _output("repositoryId"), _output("repositoryKey"), _output("repositoryName"), _output("ide")],
+            "timeoutMs": 15000, "retrySafe": False, "idempotent": False, "cancellable": False, "effect": "opens",
+        },
+    },
+}
 AHEAD_ADDITIONS = {
     "1.13": {
-        "actions": frozenset({"open-repository"}),
+        "actions": frozenset(ACTION_SHAPES),
         "errorCodes": frozenset({"repository-not-in-project", "repository-unbound", "not-found", "invalid-path",
                                  "ide-not-found"}),
-        "resourcesOpen": True,
+        "resourcesOpen": "permissions.resourcesOpen",
         "messages": True,
     },
 }
+
+
+def shape_of(value):
+    """`value` with every `t:` text (a translated name, description, label
+    or category) as TEXT, for comparison with ACTION_SHAPES."""
+    if isinstance(value, dict):
+        return {k: TEXT if k in ("name", "description", "label", "category") and isinstance(v, str)
+                and v.startswith("t:") and len(v) > 2 else shape_of(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [shape_of(v) for v in value]
+    return value
 # The variable host sources (DeckPilot's VariableHostSource): the plugin API
 # level that introduced each (`api()`) and the value type it takes
 # (`value_type()`, exactly). The additions a plugin held ahead of the pin
@@ -890,7 +935,7 @@ def ahead_additions(where, manifest, original, api):
         keys |= appended_actions(where, contributes, theirs, api, allowed["actions"])
     if allowed.get("errorCodes"):
         keys |= appended_error_codes(where, contributes, theirs, api, allowed["errorCodes"])
-    keys |= widened_resources(where, manifest, original, api, bool(allowed.get("resourcesOpen")))
+    keys |= widened_resources(where, manifest, original, api, allowed.get("resourcesOpen"))
     return keys
 
 
@@ -969,6 +1014,9 @@ def appended_actions(where, contributes, theirs, api, ids):
         usages = [path for path, _ in privileged_usages({"contributes": {"actions": [action]}})]
         if usages:
             problem(f"{at}: `{aid}` has a privileged usage ({', '.join(usages)}); an appended action has none")
+        if aid in ACTION_SHAPES and not strict_equal(shape_of(action), ACTION_SHAPES[aid]):
+            problem(f"{at}: `{aid}` is not its reviewed shape (ACTION_SHAPES: exactly these parameters, outputs "
+                    "and node fields, only its texts free)")
         keys |= t_keys(action)
     return keys
 
@@ -998,9 +1046,12 @@ def appended_error_codes(where, contributes, theirs, api, codes):
 
 
 def widened_resources(where, manifest, original, api, allowed):
-    """`permissions`: the base's, but at a level that allows it, its
-    `resources` permission may add `open: true` with a new justification
-    text (the base's text stays, unchanged). Returns that text's key."""
+    """`permissions`: the base's, but at a level that allows it (`allowed`:
+    the level's justification key), its `resources` permission may add
+    `open: true`, and then names exactly that justification, `t:<allowed>`
+    (compare_ahead_locales requires the key in no locale of the base and
+    in every locale of ours; the base's text stays, unchanged). Returns
+    that key."""
     ours, base = manifest.get("permissions"), original.get("permissions")
     if strict_equal(ours, base):
         return set()
@@ -1021,19 +1072,20 @@ def widened_resources(where, manifest, original, api, allowed):
         rest = {k: v for k, v in mine.items() if k not in ("open", "justification")}
         if not strict_equal(rest, {k: v for k, v in theirs.items() if k != "justification"}):
             return fail()
-        text = mine.get("justification")
-        if text != theirs.get("justification"):
-            if not isinstance(text, str) or not text.startswith("t:") or text[2:] in t_keys(base):
-                return fail()
-            keys.add(text[2:])
+        if mine.get("justification") != f"t:{allowed}" or theirs.get("justification") == f"t:{allowed}":
+            problem(f"{where}/manifest.json: the `resources` permission adds `open`, so its justification is "
+                    f"exactly the new text `t:{allowed}` (what the consent shows for opening), not "
+                    f"{mine.get('justification')!r}")
+            return set()
+        keys.add(allowed)
     return keys
 
 
-def compare_ahead_locales(where, ours, theirs, added, messages=False):
+def compare_ahead_locales(where, ours, theirs, added, messages=False, fresh=frozenset()):
     """The locales of a plugin held ahead of the pin: the same files as the
     base; every key of the base with the same value; new keys only those
     its additions name and, with `messages`, `messages.*` texts of the
-    module."""
+    module; the keys of `fresh` in no locale of the base."""
     def names(base):
         return sorted(str(p.relative_to(base)) for p in base.rglob("*")) if base.is_dir() else []
     a, b = names(ours / "locales"), names(theirs / "locales")
@@ -1066,6 +1118,8 @@ def compare_ahead_locales(where, ours, theirs, added, messages=False):
                         "ahead of the pin, the locales only add the texts of the additions")
         for key in sorted(added - set(mine)):
             problem(f"{where}/locales/{name}: `{key}`, a text of an addition, is missing")
+        for key in sorted(set(fresh) & set(original)):
+            problem(f"{where}/locales/{name}: `{key}` is DeckPilot's already; a widened permission names a new text")
 
 
 def compare_contract(where, ours, manifest, theirs, ahead_api=None):
@@ -1106,8 +1160,9 @@ def compare_contract(where, ours, manifest, theirs, ahead_api=None):
                     "commit beyond `pluginApi` and `deckpilot`")
     added = ahead_additions(where, manifest, original, ahead_api) if ahead_api is not None else set()
     if ahead_api is not None:
-        compare_ahead_locales(where, ours, theirs, added,
-                              messages=bool(AHEAD_ADDITIONS.get(ahead_api, {}).get("messages")))
+        level = AHEAD_ADDITIONS.get(ahead_api, {})
+        compare_ahead_locales(where, ours, theirs, added, messages=bool(level.get("messages")),
+                              fresh={level["resourcesOpen"]} & added if level.get("resourcesOpen") else set())
 
     def files(base):
         return sorted(str(p.relative_to(base)) for p in base.rglob("*") if p.is_file()) if base.is_dir() else []

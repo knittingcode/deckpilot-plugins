@@ -1121,6 +1121,22 @@ fn every_refusal_of_the_host_has_its_code_and_message() {
             "{code}"
         );
     }
+    // An answer for another project than the one asked for.
+    let mut agent = self::agent(workspaces());
+    open::test_host::set(|_| {
+        Some(
+            json!({"ok": {"projectId": "p1", "projectKey": "FRG", "projectName": "FRG",
+                           "repositoryId": REPOSITORIES[4].2, "repositoryKey": "www",
+                           "repositoryName": "WWW", "ide": "vscode"}}),
+        )
+    });
+    assert_eq!(
+        agent
+            .run("open-repository", json!({"repository": "www"}))
+            .unwrap_err()
+            .0,
+        codes::INVALID_RESULT
+    );
     // An IDE kind of a newer agent: opened, reported as `other`.
     let mut agent = self::agent(workspaces());
     open::test_host::set(|_| {

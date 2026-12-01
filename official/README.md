@@ -270,14 +270,19 @@ additions of plugin API 1.13 (`AHEAD_ADDITIONS`) may differ
   (exactly `^1.13`) and `deckpilot` may differ, `sdk` and any other key
   stay equal;
 - `contributes.actions` is the base's list unchanged and in order,
-  followed only by `open-repository`, once, with no privileged usage (no
-  `node.changesContext`, no `resource` parameter);
+  followed only by `open-repository`, once, in exactly its reviewed shape
+  (`ACTION_SHAPES`: its three parameters and their kinds, its seven
+  outputs, `effect: opens`, not retry-safe, not idempotent, no
+  `changesContext`, `openUrl` or other field; only its `t:` texts are
+  free), so no privileged usage;
 - `contributes.errorCodes` keeps the base's codes and adds only
   `repository-not-in-project`, `repository-unbound`, `not-found`,
   `invalid-path` and `ide-not-found`, each `t:errors.<code>`;
 - `permissions` are the base's, but the `resources` permission adds
-  `open: true` and may name a new justification text
-  (`t:permissions.resourcesOpen`; the base's text stays, unchanged);
+  `open: true` and then names exactly the new justification
+  `t:permissions.resourcesOpen`, a key no locale of the base has and every
+  locale of ours has (what the consent shows for opening; the base's text
+  stays, unchanged);
 - `contributes.variables` are the base's (1.13 has no host source);
 - the locales are the same files, with no subdirectory; every text of the
   base keeps its value, the new keys are only the `t:` texts the

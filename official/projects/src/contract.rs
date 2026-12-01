@@ -70,12 +70,64 @@ fn host_source(source: &str) -> Option<(&'static str, Value)> {
 
 /// What a level lets a plugin held ahead of the pin add besides its host
 /// sources' variables (`AHEAD_ADDITIONS` of `tools/check-official.py`):
-/// action ids, error codes, `open` on `resources`, `messages.*` texts.
+/// action ids, error codes, `open` on `resources` (with the one new
+/// justification key it then names), `messages.*` texts.
 struct Additions {
     actions: &'static [&'static str],
     error_codes: &'static [&'static str],
-    resources_open: bool,
+    resources_open: Option<&'static str>,
     messages: bool,
+}
+
+/// A translated text in [`action_shape`]: any `t:` key.
+const TEXT: &str = "<t:text>";
+
+/// The reviewed shape of an appended action (`ACTION_SHAPES` of
+/// `tools/check-official.py`): every field as here, only its texts free.
+fn action_shape(id: &str) -> Option<Value> {
+    let param = |key: &str, kind: Value| json!({"key": key, "label": TEXT, "description": TEXT, "required": false, "kind": kind});
+    let output =
+        |key: &str, kind: &str| json!({"key": key, "label": TEXT, "kind": kind, "always": true});
+    (id == "open-repository").then(|| {
+        json!({
+            "id": "open-repository", "name": TEXT, "description": TEXT, "category": TEXT,
+            "parameters": [
+                param("repository", json!({"type": "text", "multiline": false, "maxLength": 32})),
+                param("projectId", json!({"type": "project"})),
+                param("repositoryId", json!({"type": "text", "multiline": false, "maxLength": 36})),
+            ],
+            "node": {
+                "version": 1, "icon": "folder",
+                "outputs": [
+                    output("projectId", "text"), output("projectKey", "projectKey"),
+                    output("projectName", "text"), output("repositoryId", "text"),
+                    output("repositoryKey", "text"), output("repositoryName", "text"),
+                    output("ide", "text"),
+                ],
+                "timeoutMs": 15000, "retrySafe": false, "idempotent": false,
+                "cancellable": false, "effect": "opens",
+            },
+        })
+    })
+}
+
+/// `value` with every `t:` text (name, description, label, category) as
+/// [`TEXT`].
+fn shape_of(value: &Value) -> Value {
+    match value {
+        Value::Object(map) => Value::Object(
+            map.iter()
+                .map(|(k, v)| {
+                    let text = ["name", "description", "label", "category"].contains(&k.as_str())
+                        && v.as_str()
+                            .is_some_and(|t| t.len() > 2 && t.starts_with("t:"));
+                    (k.clone(), if text { json!(TEXT) } else { shape_of(v) })
+                })
+                .collect(),
+        ),
+        Value::Array(items) => Value::Array(items.iter().map(shape_of).collect()),
+        other => other.clone(),
+    }
 }
 
 fn additions(api: &str) -> Additions {
@@ -89,13 +141,13 @@ fn additions(api: &str) -> Additions {
                 "invalid-path",
                 "ide-not-found",
             ],
-            resources_open: true,
+            resources_open: Some("permissions.resourcesOpen"),
             messages: true,
         },
         _ => Additions {
             actions: &[],
             error_codes: &[],
-            resources_open: false,
+            resources_open: None,
             messages: false,
         },
     }
@@ -147,6 +199,11 @@ fn added_actions(ours: &Value, theirs: &Value, api: &str) -> BTreeSet<String> {
                 "action {id}: an appended action has no resource parameter"
             );
         }
+        assert_eq!(
+            Some(shape_of(action)),
+            action_shape(id),
+            "action {id} is not its reviewed shape: exactly these parameters, outputs and node fields"
+        );
         t_keys(action, &mut keys);
     }
     keys
@@ -194,12 +251,11 @@ fn widened_permissions(ours: &Value, theirs: &Value, api: Option<&str>) -> BTree
     if ours["permissions"] == theirs["permissions"] {
         return keys;
     }
-    let allowed = api.is_some_and(|api| additions(api).resources_open);
-    assert!(allowed, "permissions differ from the base's");
+    let allowed = api
+        .and_then(|api| additions(api).resources_open)
+        .expect("permissions differ from the base's");
     let (a, b) = (list(ours, "/permissions"), list(theirs, "/permissions"));
     assert_eq!(a.len(), b.len(), "permissions");
-    let mut base_keys = BTreeSet::new();
-    t_keys(&theirs["permissions"], &mut base_keys);
     for (mine, base) in a.iter().zip(b) {
         if mine == base {
             continue;
@@ -224,14 +280,14 @@ fn widened_permissions(ours: &Value, theirs: &Value, api: Option<&str>) -> BTree
             strip(base, &["justification"]),
             "`resources` adds only `open`"
         );
-        if mine["justification"] != base["justification"] {
-            let key = mine["justification"]
-                .as_str()
-                .and_then(|t| t.strip_prefix("t:"))
-                .expect("a `t:` justification");
-            assert!(!base_keys.contains(key), "a new justification text");
-            keys.insert(key.to_owned());
-        }
+        // Opening is consented to under its own, new text.
+        assert_eq!(
+            mine["justification"],
+            json!(format!("t:{allowed}")),
+            "`resources` with `open` names exactly the new justification"
+        );
+        assert_ne!(base["justification"], mine["justification"]);
+        keys.insert(allowed.to_owned());
     }
     keys
 }
@@ -628,14 +684,26 @@ fn same_shipped_files_as_deckpilot() {
             keys.extend(added_error_codes(&ours, &theirs, &api));
         }
         keys.extend(widened_permissions(&ours, &theirs, Some(&api)));
-        (keys, additions(&api).messages)
+        let fresh: BTreeSet<String> = additions(&api)
+            .resources_open
+            .filter(|k| keys.contains(*k))
+            .map(str::to_owned)
+            .into_iter()
+            .collect();
+        (keys, additions(&api).messages, fresh)
     });
     for ((name, ours), (_, theirs)) in a.iter().zip(&b) {
         match &added {
             // Held ahead of the pin: a locale keeps every text of the
             // contract and adds only those of the appended variables.
-            Some((added, messages)) if name.starts_with("locales/") => {
+            Some((added, messages, fresh)) if name.starts_with("locales/") => {
                 let (ours, theirs) = (flat(ours), flat(theirs));
+                for key in fresh {
+                    assert!(
+                        !theirs.contains_key(key),
+                        "{name}: `{key}` is DeckPilot's already; a widened permission names a new text"
+                    );
+                }
                 for (key, text) in &theirs {
                     assert_eq!(
                         ours.get(key),
@@ -662,6 +730,137 @@ fn same_shipped_files_as_deckpilot() {
                 }
             }
             _ => assert!(ours == theirs, "{name} differs from DeckPilot's"),
+        }
+    }
+}
+
+/// The additions rules themselves, on mutations of our manifest against a
+/// base derived from it (the 1.13 additions taken out): no pinned
+/// checkout needed.
+mod additions_rules {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+
+    use serde_json::{Value, json};
+
+    use super::{added_actions, ours, widened_permissions};
+
+    /// What a mutation is, and the mutation.
+    type Mutation = (&'static str, fn(&mut Value));
+
+    fn base() -> Value {
+        let mut m = ours();
+        m["contributes"]["actions"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|a| a["id"] != "open-repository");
+        let resources = m["permissions"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|p| p["kind"] == "resources")
+            .unwrap();
+        resources.as_object_mut().unwrap().remove("open");
+        resources["justification"] = json!("t:permissions.resources");
+        m
+    }
+
+    fn open_action(m: &mut Value) -> &mut Value {
+        m["contributes"]["actions"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|a| a["id"] == "open-repository")
+            .unwrap()
+    }
+
+    fn resources(m: &mut Value) -> &mut Value {
+        m["permissions"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|p| p["kind"] == "resources")
+            .unwrap()
+    }
+
+    fn refused(mutate: impl Fn(&mut Value)) -> bool {
+        let mut m = ours();
+        mutate(&mut m);
+        let base = base();
+        catch_unwind(AssertUnwindSafe(|| {
+            added_actions(&m, &base, "1.13");
+            widened_permissions(&m, &base, Some("1.13"));
+        }))
+        .is_err()
+    }
+
+    #[test]
+    fn the_committed_additions_are_accepted() {
+        assert!(!refused(|_| {}));
+        // Its texts are free.
+        assert!(!refused(
+            |m| open_action(m)["name"] = json!("t:actions.other.name")
+        ));
+    }
+
+    #[test]
+    fn the_appended_action_is_exactly_its_reviewed_shape() {
+        let mutations: [Mutation; 8] = [
+            ("a 1.14 script parameter", |m| {
+                open_action(m)["parameters"].as_array_mut().unwrap().push(
+                    json!({"key": "script", "label": "t:x", "required": false, "kind": {"type": "script"}}),
+                )
+            }),
+            ("node.openUrl", |m| {
+                open_action(m)["node"]["openUrl"] = json!({"param": "url"})
+            }),
+            ("an extra secret output", |m| {
+                open_action(m)["node"]["outputs"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(
+                        json!({"key": "token", "label": "t:x", "kind": "secret", "always": false}),
+                    )
+            }),
+            ("effect modifies and retrySafe", |m| {
+                open_action(m)["node"]["effect"] = json!("modifies");
+                open_action(m)["node"]["retrySafe"] = json!(true);
+            }),
+            ("a required repository", |m| {
+                open_action(m)["parameters"][0]["required"] = json!(true)
+            }),
+            ("a longer key", |m| {
+                open_action(m)["parameters"][0]["kind"]["maxLength"] = json!(64)
+            }),
+            ("an output missing", |m| {
+                open_action(m)["node"]["outputs"]
+                    .as_array_mut()
+                    .unwrap()
+                    .pop();
+            }),
+            ("a plain-text name", |m| {
+                open_action(m)["name"] = json!("Open")
+            }),
+        ];
+        for (what, mutate) in mutations {
+            assert!(refused(mutate), "{what} is accepted");
+        }
+    }
+
+    #[test]
+    fn opening_names_exactly_the_new_justification() {
+        let mutations: [Mutation; 3] = [
+            ("the plugin's name", |m| {
+                resources(m)["justification"] = json!("t:plugin.name")
+            }),
+            ("the unchanged text", |m| {
+                resources(m)["justification"] = json!("t:permissions.resources")
+            }),
+            ("another new key", |m| {
+                resources(m)["justification"] = json!("t:permissions.other")
+            }),
+        ];
+        for (what, mutate) in mutations {
+            assert!(refused(mutate), "{what} is accepted");
         }
     }
 }

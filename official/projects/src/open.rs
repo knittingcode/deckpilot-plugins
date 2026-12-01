@@ -116,7 +116,16 @@ pub fn open(request: &Request) -> Result<Opened, HostError> {
         });
     }
     let ok = reply.get("ok").ok_or_else(malformed)?;
-    parse(ok).ok_or_else(malformed)
+    let opened = parse(ok).ok_or_else(malformed)?;
+    // The project asked for, or the answer is not this request's.
+    if request
+        .project_id
+        .as_ref()
+        .is_some_and(|id| *id != opened.project_id)
+    {
+        return Err(malformed());
+    }
+    Ok(opened)
 }
 
 fn text(value: &Value, key: &str) -> Option<String> {
