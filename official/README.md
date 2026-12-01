@@ -59,7 +59,7 @@ with a new version of every official plugin; the tooling pin
 | --- | --- | --- | --- |
 | `deckpilot.docker` | 0.1.1 (0.1.0) | `device`, `profile`, `resources`, `tools` (docker) | released, exactly the reviewed policy |
 | `deckpilot.git` | 0.1.1 (0.1.0) | `device`, `profile`, `resources`, `tools` (git) | released, exactly the reviewed policy |
-| `deckpilot.projects` | 0.2.0 (0.1.0; 0.1.1 released and bundled) | `hostViews`, `profile`, `projectContext`, `resources` | **held ahead of the pin** (`hostApi` 1.12): 0.2.0 declares the typed repository variables; built and tested, never packaged or released. While it is held, no 0.1.x patch of it can be released from main ("Held ahead of the pin" below) |
+| `deckpilot.projects` | 0.2.0 (0.1.0; 0.1.1 released and bundled) | `hostViews`, `profile`, `projectContext`, `resources` | released at plugin API 1.12: 0.2.0 declares the typed repository variables, exactly the reviewed policy's 0.2.0 entry; compared with the files DeckPilot reviewed for it (`crates/deckpilot-plugin-registry/publisher/reviewed/deckpilot.projects-0.2.0/` at the pin) until DeckPilot bundles it |
 | `deckpilot.workflows` | 0.1.1 (0.1.0) | `hostViews` | released, exactly the reviewed policy |
 | `deckpilot.workspace` | 0.1.1 (0.1.0) | `openUrl` (`fromParams`), `profile`, `resources` | released, exactly the reviewed policy |
 | `deckpilot.git-providers` | 0.1.0 (new) | `connections`, `dialogs`, `openUrl` (`connections`) | **held ahead of the pin** (`hostApi` 1.14): built and tested, never packaged or released |

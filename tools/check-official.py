@@ -394,9 +394,10 @@ def policy_problems(policy):
         if set(plugin) != {"id", "version", "permissions", "constructs"}:
             out.append(f"{pid}: exactly id, version, permissions and constructs")
             continue
-        if pid in seen:
-            out.append(f"{pid} is listed twice")
-        seen.add(pid)
+        # One entry per reviewed version (DeckPilot's PrivilegedPolicy::validate).
+        if (pid, plugin["version"]) in seen:
+            out.append(f"{pid} {plugin['version']} is listed twice")
+        seen.add((pid, plugin["version"]))
         if not version_key(str(plugin["version"])):
             out.append(f"{pid}: version {plugin['version']} is not MAJOR.MINOR.PATCH")
         permissions = plugin["permissions"] if isinstance(plugin["permissions"], list) else []
@@ -436,11 +437,13 @@ def reviewed_reasons(policy, manifest):
     if (policy.get("review") or {}).get("outcome") != "approved":
         return ["the policy records no approved security review"]
     pid, version = manifest.get("id"), manifest.get("version")
-    entry = next((p for p in policy["plugins"] if p["id"] == pid), None)
-    if entry is None:
+    entries = [p for p in policy["plugins"] if p["id"] == pid]
+    if not entries:
         return [f"the review does not cover {pid}"]
-    if entry["version"] != version:
-        return [f"the review covers {pid} {entry['version']} only, not {version}"]
+    entry = next((p for p in entries if p["version"] == version), None)
+    if entry is None:
+        covered = ", ".join(str(p["version"]) for p in entries)
+        return [f"the review covers {pid} {covered} only, not {version}"]
     reasons = []
     if not strict_equal(manifest.get("permissions") or [], entry["permissions"]):
         reasons.append("the permissions differ from the reviewed ones")
@@ -734,8 +737,8 @@ def main():
                 print(f"{where}: held ahead of the pin (plugin API {host_api}); the pinned DeckPilot has no "
                       "contract for it yet", file=sys.stderr)
             else:
-                compare_contract(where, directory, manifest, args.deckpilot / CONTRACTS / mid,
-                                 ahead_api=host_api if ahead else None)
+                theirs = args.deckpilot / CONTRACTS / mid if ahead else contract_of(args.deckpilot, mid, manifest)
+                compare_contract(where, directory, manifest, theirs, ahead_api=host_api if ahead else None)
         rows.append((path, mid, manifest.get("version", ""), package, kind))
 
     if args.release is not None:
@@ -765,6 +768,23 @@ MOVED_FIELDS = ("version", "repository")
 # Where the pinned DeckPilot keeps the contract of each bundled release:
 # its files but the module (DeckPilot #392).
 CONTRACTS = Path("plugins/first-party/contracts")
+# A version DeckPilot's privileged policy reviewed before its release is
+# locked: its files but the module, shaped like a contract, at the pin.
+REVIEWED = Path("crates/deckpilot-plugin-registry/publisher/reviewed")
+
+
+def contract_of(deckpilot, mid, manifest):
+    """What a plugin not held ahead of the pin is compared with: the files
+    DeckPilot reviewed for exactly this version before its release
+    (REVIEWED/<id>-<version>/, compared like a contract of that version:
+    deckpilot.projects 0.2.0 while DeckPilot bundles 0.1.1), else the
+    contract of the release DeckPilot bundles. A plugin held ahead is always
+    compared with the bundled release's contract (compare_contract with
+    `ahead_api`)."""
+    reviewed = deckpilot / REVIEWED / f"{mid}-{manifest.get('version', '')}"
+    if (reviewed / "manifest.json").is_file():
+        return reviewed
+    return deckpilot / CONTRACTS / mid
 
 
 def flat_strings(doc, prefix="", out=None, collisions=None):
