@@ -119,7 +119,9 @@ neither cargo nor the manifest schema does:
   removes `hostApi` and `held` once the pinned DeckPilot has plugin API
   1.13, the privileged policy entry of 0.3.0 and its reviewed files
   (REVIEWED/deckpilot.projects-0.3.0/), with a release tag the owner
-  authorizes.
+  authorizes; the pin of DeckPilot 0.17.0 (8c95119b) has them, so it is
+  released (AHEAD_OF_PIN keeps its level for the tests that hold it
+  again).
 
 --list prints `<path> <id> <version> <package> <kind>` per member, kind
 `plugin`, `held` (a plugin marked held) or `fixture`. Without --list, each
