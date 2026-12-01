@@ -8,6 +8,7 @@ cases with real signed artifacts are tools/tests/test-official-marketplace.sh.
 
 import importlib.util
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -18,6 +19,10 @@ E = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(E)
 
 HOST = {"version": "0.10.0", "pluginApi": "1.9", "commit": "0" * 40}
+# The pinned DeckPilot (tools/deckpilot.env): the host a committed official
+# plugin is checked for.
+PINNED = dict(re.findall(r"^(DECKPILOT_[A-Z_]+)=(\S+)$", (ROOT / "tools/deckpilot.env").read_text(), re.M))
+PINNED_HOST = {"version": PINNED["DECKPILOT_VERSION"], "pluginApi": PINNED["DECKPILOT_PLUGIN_API"], "commit": "0" * 40}
 passed = failed = 0
 
 
@@ -76,8 +81,9 @@ case("a held plugin's manifest is still refused by the entry rules",
 # open; each still has no Marketplace entry: its committed manifest is
 # refused by the entry rules whatever the gate.
 OFFICIAL = E.official_policy(ROOT / "official")
-# deckpilot.projects 0.2.0 is held ahead of the pin (plugin API 1.12): its
-# entry is refused already for being held.
+# A plugin held ahead of the pin is refused already for being held; the
+# others (deckpilot.projects 0.2.0 since the pin provides plugin API 1.12)
+# are checked for the pinned DeckPilot.
 for pid in ("deckpilot.docker", "deckpilot.git", "deckpilot.projects", "deckpilot.workflows", "deckpilot.workspace"):
     entry = OFFICIAL[pid]
     committed = json.loads((ROOT / "official" / entry["path"] / "manifest.json").read_text())
@@ -95,7 +101,7 @@ for pid in ("deckpilot.docker", "deckpilot.git", "deckpilot.projects", "deckpilo
          else (_ for _ in ()).throw(E.Refused("held")))
     case(f"the committed {pid} {committed['version']} is refused a Marketplace entry",
          lambda pid=pid, m=committed: E.check_manifest(m, pid, m["version"], E.check_id(pid, OFFICIAL, False),
-                                                                {**HOST, "version": "0.11.0"}),
+                                                                PINNED_HOST),
          "never as a Marketplace entry")
 
 # Releases.
