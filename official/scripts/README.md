@@ -4,10 +4,12 @@ DeckPilot's Scripts plugin: user JavaScript, run on keys, gestures, Multi
 Action steps and workflow nodes, against the repositories of the current
 project. DeckPilot `design-projects-scripts.md` §4, §5 and PR **P5**.
 
-> **Status: held, not released.** The manifest needs plugin API **1.13**
+> **Status: held, not released.** The manifest needs plugin API **1.14**
 > (the `scripts` permission, the `script` parameter kind, the `scripts`
-> view), which no DeckPilot has yet. `official/plugins.json` lists it as
-> `held` with `hostApi: "1.13"` (`tools/check-official.py`, "Ahead of the
+> view), which no DeckPilot has yet. (They were defined at 1.13 until
+> DeckPilot gave 1.13 to `repository.open` alone: one API level at a time,
+> Projects first.) `official/plugins.json` lists it as
+> `held` with `hostApi: "1.14"` (`tools/check-official.py`, "Ahead of the
 > pin"). It is built, tested and checked here, but never packaged, signed,
 > released or given a Marketplace entry. It runs nothing until the agent's
 > host bridge (P6) exists. Without the bridge, `run` fails with `unsupported`.
@@ -325,7 +327,7 @@ this manifest follows it before P9.
 
   Removing `held` without that record is not allowed (the `held` reason in
   `official/plugins.json` says so).
-- The privileged policy entry, the contract at the pin, `PLUGIN_API` 1.13
+- The privileged policy entry, the contract at the pin, `PLUGIN_API` 1.14
   (P8), and the security review sign-off.
 - **The version contract ships in the same release as the host's.** This
   guest refuses a read whose replies before the end name no version

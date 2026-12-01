@@ -11,11 +11,19 @@
 //!   `deckpilot.projects.<action>`), parameters, outputs, messages and
 //!   error codes: `cycle`, `select`, `current`, `repository`,
 //!   `documentation`, `resolve-resource`, and the deprecated `next`,
-//!   `previous` and `active`. Switching goes through `project.select` and
+//!   `previous` and `active`; and, new in 0.3.0 (plugin API 1.13),
+//!   `open-repository`, which opens a repository of the active (or the
+//!   named) project in its IDE by the repository's key (`open.rs`).
+//!   Switching goes through `project.select` and
 //!   `project.cycle` (X6): the agent applies it to its active project
 //!   context, announces `projectChanged` naming the plugin, and allows it
 //!   only in runs the user started. Reading goes through `project.current`
 //!   and `project.list`; the resources through `resource.resolve` (X2).
+//!   Opening goes through `repository.open`: the agent looks the key up in
+//!   that project only (the same key in another project is another
+//!   repository), and starts the repository's IDE, or the project's
+//!   default one, without a shell, only in runs the user started
+//!   (`resources.open`).
 //! * **`wrapAround`**, its setting, read when a cycle runs.
 //! * **The variables** `current.id`, `.key` and `.name` (the built-in's
 //!   `projects.current.*`): host-published (X7), computed by the agent
@@ -50,6 +58,15 @@ pub const PROJECT_ID: &str = "projectId";
 /// The resource name of `repository` and `documentation`.
 pub const REPOSITORY_ROLE: &str = "repository";
 pub const DOCUMENTATION_ROLE: &str = "docs";
+/// The parameters of `open-repository`: the repository's key within the
+/// project, or its stable id.
+pub const REPOSITORY: &str = "repository";
+pub const REPOSITORY_ID: &str = "repositoryId";
+/// A repository key (DeckPilot's `deckpilot-core` `project/repository.rs`):
+/// `^[a-z][a-z0-9_]{0,31}$`.
+pub const MAX_REPOSITORY_KEY: u32 = 32;
+/// A repository's stable id: a UUID in its hyphenated form.
+pub const REPOSITORY_ID_LEN: u32 = 36;
 
 /// Stable error codes of the plugin's actions (the built-in's), besides
 /// the shared ones.
@@ -61,6 +78,19 @@ pub mod codes {
     /// Shared.
     pub const NO_ACTIVE_PROJECT: &str = "no-active-project";
     pub const INVALID_PARAMETERS: &str = "invalid-parameters";
+    /// `open-repository` (plugin API 1.13, `open::codes`).
+    pub const REPOSITORY_NOT_IN_PROJECT: &str = "repository-not-in-project";
+    pub const REPOSITORY_UNBOUND: &str = "repository-unbound";
+    pub const NOT_FOUND: &str = "not-found";
+    pub const INVALID_PATH: &str = "invalid-path";
+    pub const IDE_NOT_FOUND: &str = "ide-not-found";
+    /// Shared.
+    pub const NOT_PERMITTED: &str = "not-permitted";
+    pub const UNSUPPORTED: &str = "unsupported";
+    pub const UNAVAILABLE: &str = "plugin-unavailable";
+    pub const PLUGIN_ERROR: &str = "plugin-error";
+    pub const THROTTLED: &str = "throttled";
+    pub const INVALID_RESULT: &str = "invalid-result";
 }
 
 /// The English texts of the messages, as `locales/en.json` has them
@@ -78,6 +108,28 @@ pub mod messages {
     );
     pub const NO_RESOURCE: (&str, &str) = ("no-resource", "no resource configured");
     pub const RESOLVED: (&str, &str) = ("resolved", "{{key}} {{role}}: {{value}}");
+    pub const OPENED: (&str, &str) = ("opened", "{{project}}: opened {{repository}}");
+    pub const NO_REPOSITORY: (&str, &str) =
+        ("no-repository", "name one repository: its key or its id");
+    pub const NOT_A_REPOSITORY: (&str, &str) = (
+        "not-a-repository",
+        "{{repository}} is not a repository key or id",
+    );
+    pub const NOT_CONFIGURED: (&str, &str) = (
+        "not-configured",
+        "{{repository}} is not configured for {{project}}",
+    );
+    pub const UNBOUND: (&str, &str) = ("unbound", "{{repository}} has no folder on this computer");
+    pub const FOLDER_MISSING: (&str, &str) =
+        ("folder-missing", "the folder of {{repository}} is missing");
+    pub const INVALID_CONFIGURATION: (&str, &str) = (
+        "invalid-configuration",
+        "the folder or working directory of {{repository}} is not valid",
+    );
+    pub const IDE_MISSING: (&str, &str) =
+        ("ide-missing", "the IDE of {{repository}} is not installed");
+    pub const CANNOT_OPEN: (&str, &str) =
+        ("cannot-open", "this DeckPilot cannot open repositories");
 
     pub const ALL: &[(&str, &str)] = &[
         ONLY_PROJECT,
@@ -89,6 +141,15 @@ pub mod messages {
         NOT_IN_PROFILE,
         NO_RESOURCE,
         RESOLVED,
+        OPENED,
+        NO_REPOSITORY,
+        NOT_A_REPOSITORY,
+        NOT_CONFIGURED,
+        UNBOUND,
+        FOLDER_MISSING,
+        INVALID_CONFIGURATION,
+        IDE_MISSING,
+        CANNOT_OPEN,
     ];
 }
 
@@ -133,6 +194,12 @@ pub fn plugin() -> Plugin {
         .action(Action::new("next", next).controls(steps()))
         .action(Action::new("previous", previous).controls(steps()))
         .action(Action::new("active", active))
+        .action(
+            Action::new("open-repository", open_repository)
+                .param(Param::text(REPOSITORY).max_length(MAX_REPOSITORY_KEY))
+                .param(project())
+                .param(Param::text(REPOSITORY_ID).max_length(REPOSITORY_ID_LEN)),
+        )
 }
 
 deckpilot_plugin_sdk::plugin!(plugin);
@@ -411,6 +478,177 @@ fn resolve(ctx: &mut Context<'_>, args: &Args<'_>, role: &str) -> ActionResult {
         .with("kind", kind_name(handle.kind))
         .with("value", value))
 }
+
+// ------------------------------------------------------------- opening
+
+/// A repository key: `^[a-z][a-z0-9_]{0,31}$`.
+pub fn is_repository_key(key: &str) -> bool {
+    key.len() <= MAX_REPOSITORY_KEY as usize
+        && key.chars().next().is_some_and(|c| c.is_ascii_lowercase())
+        && key
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+}
+
+/// A UUID in its hyphenated form (8-4-4-4-12 hex digits).
+pub fn is_repository_id(id: &str) -> bool {
+    id.len() == REPOSITORY_ID_LEN as usize
+        && id.char_indices().all(|(i, c)| match i {
+            8 | 13 | 18 | 23 => c == '-',
+            _ => c.is_ascii_hexdigit(),
+        })
+}
+
+/// A text parameter, trimmed, when set.
+fn text_param(args: &Args<'_>, key: &str) -> Result<Option<String>, PluginError> {
+    Ok(args
+        .get::<Option<String>>(key)?
+        .map(|v| v.trim().to_owned())
+        .filter(|v| !v.is_empty()))
+}
+
+/// The repository `open-repository` names, and how the messages call it
+/// (the key as the user typed it, or the id).
+fn repository_target(
+    ctx: &mut Context<'_>,
+    args: &Args<'_>,
+) -> Result<(open::Target, String), PluginError> {
+    let invalid = |ctx: &mut Context<'_>, shown: &str| {
+        let message = say(
+            ctx,
+            messages::NOT_A_REPOSITORY,
+            &[("repository", arg(shown))],
+        );
+        PluginError::new(codes::INVALID_PARAMETERS, message)
+    };
+    match (
+        text_param(args, REPOSITORY)?,
+        text_param(args, REPOSITORY_ID)?,
+    ) {
+        (Some(key), None) => {
+            // Keys are lowercase; `WWW` on a key means `www`.
+            let lower = key.to_ascii_lowercase();
+            if !is_repository_key(&lower) {
+                return Err(invalid(ctx, &key));
+            }
+            Ok((open::Target::Key(lower), key))
+        }
+        (None, Some(id)) => {
+            if !is_repository_id(&id) {
+                return Err(invalid(ctx, &id));
+            }
+            Ok((open::Target::Id(id.to_ascii_lowercase()), id))
+        }
+        _ => {
+            let message = say(ctx, messages::NO_REPOSITORY, &[]);
+            Err(PluginError::new(codes::INVALID_PARAMETERS, message))
+        }
+    }
+}
+
+/// The agent's refusal of `repository.open` as the action's code and a
+/// message in the app's language: the reason code at the start of the
+/// agent's message (`repository-not-in-project: …`), else the ABI code of
+/// the call.
+fn open_refusal(
+    ctx: &mut Context<'_>,
+    project: &ProjectInfo,
+    shown: &str,
+    error: open::HostError,
+) -> PluginError {
+    let head = error.message.trim_start();
+    let named = open::codes::ALL.into_iter().find(|c| {
+        head.strip_prefix(c)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with(':'))
+    });
+    let host_text = |code: &str| {
+        head.strip_prefix(code)
+            .map_or(head, |rest| rest.trim_start_matches(':').trim_start())
+            .to_owned()
+    };
+    let repository = [("repository", arg(shown))];
+    let (code, message) = match (named, error.code.as_deref()) {
+        (Some(open::codes::REPOSITORY_NOT_IN_PROJECT), _) => (
+            codes::REPOSITORY_NOT_IN_PROJECT,
+            say(
+                ctx,
+                messages::NOT_CONFIGURED,
+                &[("repository", arg(shown)), ("project", arg(&project.name))],
+            ),
+        ),
+        (Some(open::codes::REPOSITORY_UNBOUND), _) => (
+            codes::REPOSITORY_UNBOUND,
+            say(ctx, messages::UNBOUND, &repository),
+        ),
+        (Some(open::codes::NOT_FOUND), _) => (
+            codes::NOT_FOUND,
+            say(ctx, messages::FOLDER_MISSING, &repository),
+        ),
+        (Some(open::codes::INVALID_PATH), _) => (
+            codes::INVALID_PATH,
+            say(ctx, messages::INVALID_CONFIGURATION, &repository),
+        ),
+        (Some(open::codes::IDE_NOT_FOUND), _) => (
+            codes::IDE_NOT_FOUND,
+            say(ctx, messages::IDE_MISSING, &repository),
+        ),
+        (Some(open::codes::NO_ACTIVE_PROJECT), _) => (
+            codes::NO_ACTIVE_PROJECT,
+            say(ctx, messages::NO_ACTIVE_PROJECT, &[]),
+        ),
+        (Some(open::codes::PROJECT_NOT_IN_PROFILE), _) => (
+            codes::NOT_IN_PROFILE,
+            say(ctx, messages::NOT_IN_PROFILE, &[]),
+        ),
+        // The consent, the grant or a run the user did not start: the
+        // broker's own words.
+        (Some(open::codes::NOT_PERMITTED), _) => {
+            (codes::NOT_PERMITTED, host_text(open::codes::NOT_PERMITTED))
+        }
+        (_, Some("not-permitted")) => (codes::NOT_PERMITTED, head.to_owned()),
+        (_, Some("throttled")) => (codes::THROTTLED, head.to_owned()),
+        (_, Some("bad-request")) => (codes::INVALID_PARAMETERS, head.to_owned()),
+        // An agent without plugin API 1.13 (the manifest's engines keep
+        // the plugin off such an agent; this is the guard behind them).
+        (_, Some("unsupported-op")) => (codes::UNSUPPORTED, say(ctx, messages::CANNOT_OPEN, &[])),
+        (_, Some("unavailable") | None) => (codes::UNAVAILABLE, head.to_owned()),
+        (_, Some(open::MALFORMED)) => (codes::INVALID_RESULT, head.to_owned()),
+        _ => (codes::PLUGIN_ERROR, head.to_owned()),
+    };
+    PluginError::new(code, message)
+}
+
+/// Opens a repository of the target project (the `projectId` parameter's,
+/// or the active one) in its IDE: by its key within that project only, or
+/// by its stable id. Reports the project, the repository and the IDE kind
+/// the agent used (`phpstorm`, `vscode` or `system`).
+fn open_repository(ctx: &mut Context<'_>, args: &Args<'_>) -> ActionResult {
+    let (target, shown) = repository_target(ctx, args)?;
+    let project = target_project(ctx, args)?;
+    let request = open::Request {
+        project_id: Some(project.id.clone()),
+        target,
+    };
+    let opened = open::open(&request).map_err(|e| open_refusal(ctx, &project, &shown, e))?;
+    let message = say(
+        ctx,
+        messages::OPENED,
+        &[
+            ("project", arg(&opened.project_key)),
+            ("repository", arg(&opened.repository_name)),
+        ],
+    );
+    Ok(Output::message(message)
+        .with("projectId", opened.project_id)
+        .with("projectKey", opened.project_key)
+        .with("projectName", opened.project_name)
+        .with("repositoryId", opened.repository_id)
+        .with("repositoryKey", opened.repository_key)
+        .with("repositoryName", opened.repository_name)
+        .with("ide", opened.ide))
+}
+
+pub mod open;
 
 #[cfg(test)]
 mod contract;

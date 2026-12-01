@@ -49,14 +49,16 @@
     {
       "path": "projects",
       "id": "deckpilot.projects",
-      "permissions": ["hostViews", "profile", "projectContext", "resources"]
+      "permissions": ["hostViews", "profile", "projectContext", "resources"],
+      "held": "0.3.0 needs plugin API 1.13 (`repository.open`: the action `open-repository` opens a repository of the active project in its IDE, through the `resources` grant with `open`), which no published DeckPilot provides yet: the agent's plugin API 1.13, the privileged policy entry of 0.3.0 and its reviewed files (crates/deckpilot-plugin-registry/publisher/reviewed/deckpilot.projects-0.3.0/) in DeckPilot come first, then the pin move and its release. While it is held, no 0.2.x patch is released from main",
+      "hostApi": "1.13"
     },
     {
       "path": "scripts",
       "id": "deckpilot.scripts",
       "permissions": ["hostViews", "scripts"],
-      "held": "needs plugin API 1.13 (the `scripts` permission, the `script` parameter kind, the `scripts` view), which no DeckPilot has yet: its host bridge (P6) and bundling (P8) come first, then its security review and release (P9). Release blocker: the vendored wasi-libc libc.a and QuickJS-NG sources of rquickjs-sys 0.14.0 must be recorded as reviewed code first (scripts/README.md)",
-      "hostApi": "1.13"
+      "held": "needs plugin API 1.14 (the `scripts` permission, the `script` parameter kind, the `scripts` view), which no DeckPilot has yet: its host bridge (P6) and bundling (P8) come first, then its security review and release (P9). Release blocker: the vendored wasi-libc libc.a and QuickJS-NG sources of rquickjs-sys 0.14.0 must be recorded as reviewed code first (scripts/README.md)",
+      "hostApi": "1.14"
     },
     {
       "path": "workflows",
