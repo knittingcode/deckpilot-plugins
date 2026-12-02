@@ -61,6 +61,7 @@ on:
       - "deckpilot.jira--v*"
       - "deckpilot.notifications--v*"
       - "deckpilot.projects--v*"
+      - "deckpilot.scripts--v*"
       - "deckpilot.workflows--v*"
       - "deckpilot.workspace--v*"
   workflow_dispatch:
@@ -184,6 +185,8 @@ jobs:
         run: |
           channel=$(sed -n 's/^channel *= *"\([0-9.]*\)".*/\1/p' rust-toolchain.toml)
           rustup toolchain install "$channel" --profile minimal --no-self-update --target wasm32-unknown-unknown
+      - name: The C toolchain for wasm32 (QuickJS of deckpilot.scripts) - clang from Ubuntu's archive, llvm-ar of the pinned Rust toolchain
+        run: tools/wasm-c-toolchain.sh --install
       - name: Build the pinned deckpilot-registry and schema-check
         run: tools/build-cli.sh
       - id: build
@@ -222,6 +225,8 @@ jobs:
         run: |
           channel=$(sed -n 's/^channel *= *"\([0-9.]*\)".*/\1/p' rust-toolchain.toml)
           rustup toolchain install "$channel" --profile minimal --no-self-update --target wasm32-unknown-unknown
+      - name: The C toolchain for wasm32 (QuickJS of deckpilot.scripts) - clang from Ubuntu's archive, llvm-ar of the pinned Rust toolchain
+        run: tools/wasm-c-toolchain.sh --install
       - name: Build the pinned deckpilot-registry and schema-check
         run: tools/build-cli.sh
       - id: build

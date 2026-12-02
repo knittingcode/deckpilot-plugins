@@ -32,8 +32,7 @@
 #
 # A plugin held ahead of the pin (check-official.py AHEAD_OF_PIN: its plugin
 # API is newer than the pinned DeckPilot's) is held, and package checks its
-# module, then requires the pinned packager to refuse its manifest, or to
-# accept only exactly its reviewed policy entry, the package discarded
+# module, then requires the pinned packager to refuse its manifest
 # (ahead_refused).
 #
 # A `held` plugin (plugins.json: its source is on main while a plugin API
@@ -273,14 +272,7 @@ MAX_MODULE=$((4 * 1024 * 1024))
 # lacks, so its manifest is neither the pinned schema's nor the pinned
 # packager's. Its module is still held to what a package would require of
 # it: the guest ABI's one import (no WASI, no `env.*`), within the 4 MiB
-# cap. The packager must refuse it and write nothing, with one exception:
-# a privileged plugin whose exact manifest the pinned DeckPilot already
-# reviewed (its privileged policy entry, approved; deckpilot.scripts 0.1.0
-# at DeckPilot 0.19.1, knittingcode/deckpilot#576). The pinned packager has
-# no plugin API of its own and admits exactly the reviewed policy, so it
-# accepts that manifest; the package is discarded, as a held plugin's
-# (check-official.py's `hostApi` rule is what holds it until the pin has
-# the API).
+# cap. The packager must refuse it and write nothing.
 ahead_refused() {
   local dir=$1 module=$2 pkg=$3 id=$4 log bytes
   python3 -I "$REPO_ROOT/tools/check-wasm-imports.py" "$module" >&2 || die "$id: the module imports more than the host ABI"
@@ -289,30 +281,11 @@ ahead_refused() {
   log=$(mktemp)
   if "$CLI" package --plugin-dir "$dir" --module "$module" --out "$pkg" --first-party >"$log" 2>&1; then
     rm -f "$pkg" "$log"
-    if [ "$(python3 -I "$REPO_ROOT/tools/check-official.py" --gate)" = open ] && reviewed_exactly "$dir"; then
-      note "$id: held ahead of the pin; module $bytes bytes, only the host ABI imported; package --first-party accepts exactly its reviewed policy entry, the package is discarded (held plugins are never signed or released)"
-      return 0
-    fi
     die "$id is held ahead of the pin, but the pinned package --first-party accepted it: the pin reached its plugin API? (remove hostApi in plugins.json)"
   fi
   rm -f "$log"
   [ ! -e "$pkg" ] || die "$id: a refused package left $pkg behind"
   note "$id: held ahead of the pin; module $bytes bytes, only the host ABI imported, package --first-party refused, as required"
-}
-
-# reviewed_exactly DIR: the manifest of DIR is exactly an entry of
-# official/privileged-policy.json with an approved review
-# (check-official.py reviewed_reasons; `check --deckpilot` holds the copy to
-# the pinned DeckPilot's).
-reviewed_exactly() {
-  python3 -I - "$REPO_ROOT/tools/check-official.py" "$OFF/privileged-policy.json" "$1/manifest.json" <<'PY'
-import importlib.util, json, sys
-spec = importlib.util.spec_from_file_location("check_official", sys.argv[1])
-rules = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(rules)
-policy, manifest = (json.loads(open(p, encoding="utf-8").read()) for p in sys.argv[2:4])
-sys.exit(0 if rules.privileged_usages(manifest) and not rules.reviewed_reasons(policy, manifest) else 1)
-PY
 }
 
 # held_refused DIR MODULE OUT ID: the packager must refuse a held plugin,
@@ -349,7 +322,7 @@ package() {
   while read -r path id version crate kind; do
     local pkg=$PACKAGES/$id-$version.dpplugin
     if [ "$kind" = held ]; then
-      summary "| \`$id\` | $version | held | \`$(sha "$(module_of "$OUT/target-guest" "$crate")")\` | none (held: refused, or accepted as reviewed and discarded) | |"
+      summary "| \`$id\` | $version | held | \`$(sha "$(module_of "$OUT/target-guest" "$crate")")\` | refused (privileged kinds) | |"
       continue
     fi
     summary "| \`$id\` | $version | $kind | \`$(sha "$(module_of "$OUT/target-guest" "$crate")")\` | \`$(sha "$pkg")\` | $(size "$pkg") |"
@@ -388,7 +361,13 @@ compare_crates() {
   local ahead id crate
   ahead=" $(list --ahead | cut -d' ' -f1 | tr '\n' ' ') "
   while read -r _ id _ crate _; do
-    [[ $ahead == *" $id "* ]] || echo "$crate"
+    [[ $ahead == *" $id "* ]] && continue
+    # A member that compiles C (C_CRATES, deckpilot-scripts) needs the
+    # wasm32 C toolchain, which the release checks job does not install;
+    # DeckPilot's build.sh does not build it either (it bundles the signed
+    # release), so there is nothing to compare it with.
+    case " $C_CRATES " in *" $crate "*) continue ;; esac
+    echo "$crate"
   done < <(list --list)
 }
 
@@ -408,7 +387,7 @@ compare() {
   local path id version crate kind ours theirs
   while read -r path id version crate kind; do
     if [[ " ${crates[*]+"${crates[*]}"} " != *" $crate "* ]]; then
-      note "$id: held ahead of the pin; DeckPilot has no build of it to compare with"
+      note "$id: held ahead of the pin, or compiles C (C_CRATES); DeckPilot has no build of it to compare with"
       continue
     fi
     ours=$(sha "$(module_of "$OUT/target-guest" "$crate")")
@@ -609,7 +588,7 @@ fresh_build() {
   while read -r path id version crate kind; do
     printf '%s  module %s\n' "$(sha "$(module_of "$OUT/fresh" "$crate")")" "$id-$version" >>"$sums"
     if [ "$kind" = held ]; then
-      printf 'held  package %s.dpplugin none (held)\n' "$id-$version" >>"$sums"
+      printf 'held  package %s.dpplugin refused (privileged kinds)\n' "$id-$version" >>"$sums"
       continue
     fi
     printf '%s  package %s.dpplugin (%s bytes)\n' "$(sha "$OUT/fresh-packages/$id-$version.dpplugin")" \

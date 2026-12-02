@@ -38,7 +38,7 @@ runs DeckPilot's released-pins guard on a build of the source, so a source
 that no longer builds the released module under its version fails.
 
 The code of the six privileged plugins (those of `privileged-policy.json`,
-`deckpilot.scripts` among them since its 0.1.0 entry, still held ahead)
+`deckpilot.scripts` among them since its 0.1.0 entry)
 is frozen as reviewed: `reviewed-sources.json` holds the sha256 of each
 one's `Cargo.toml`, `manifest.json` and every file under `src/`.
 `tools/check-official.py` fails on another file (a new module, a
@@ -160,15 +160,16 @@ plugin again in a copy of `official/` to test every rule above. Removing
 `held` is a reviewed change after the security review of DeckPilot's
 `docs/marketplace/publisher-review-request.md` opens the gate here and in
 DeckPilot; for the five privileged plugins it was made on 2026-11-21, so
-no plugin on main is held for its privileged kinds alone (`deckpilot.scripts`
-0.1.0 is held ahead of the pin, below). Until a plugin's release is in DeckPilot's
+no plugin on main is held for its privileged kinds alone (`deckpilot.git-providers`
+and `deckpilot.calls` are held ahead of the pin, below). Until a plugin's release is in DeckPilot's
 `artifacts.json`, DeckPilot keeps bundling its own build of the version it
 shipped.
 
 ### Held ahead of the pin
 
-A plugin may need a plugin API that no DeckPilot has yet: `deckpilot.scripts`
-needs 1.14 (the `scripts` permission; its constructs were 1.13 until
+A plugin may need a plugin API, or bundling, that the pinned DeckPilot does
+not have yet: `deckpilot.scripts` needed 1.14 (released since the pin of
+`ca33f86f`) (the `scripts` permission; its constructs were 1.13 until
 DeckPilot gave 1.13 to `repository.open` alone, one level at a time),
 `deckpilot.git-providers` needs
 1.14 (the `connections` permission), `deckpilot.calls` needs 1.16 (the
@@ -177,8 +178,12 @@ DeckPilot gave 1.13 to `repository.open` alone, one level at a time),
 1.13 (`repository.open`, no new permission kind). `tools/check-official.py` fixes each
 id's level and new permission kinds (`AHEAD_OF_PIN`). The plugin's
 `plugins.json` entry is `held` with `hostApi`, exactly that level, accepted
-only while the pinned plugin API is lower; a pin that reaches it fails until
-`hostApi` is removed. For such a plugin alone:
+only while the pinned DeckPilot lacks its plugin API **or** does not bundle
+it (`BUNDLED_PLUGIN_IDS`; `deckpilot.git-providers` at the 1.14 pin); a pin
+that has both fails until `hostApi` is removed. Its permission kinds of
+`AHEAD_OF_PIN` (`connections`, `calls`) then still hold it, and released it
+needs its own policy entry, like any privileged usage. For such a plugin
+alone:
 
 - it need not be bundled by the pinned DeckPilot yet;
 - `engines.pluginApi` is exactly `^<hostApi>`;
@@ -194,10 +199,7 @@ otherwise:
 - `package`, `repro` and `fresh-build` build its module and hold it to
   three rules: it imports only the host ABI (`tools/check-wasm-imports.py`),
   it is within the 4 MiB cap, and it is byte-identical across builds;
-- the pinned `package --first-party` must refuse its manifest, unless the
-  pinned privileged policy reviews exactly that manifest with an approved
-  review (`deckpilot.scripts` 0.1.0 since the pin of DeckPilot 0.19.1: the
-  packager has no plugin API of its own); that package is discarded;
+- the pinned `package --first-party` must refuse its manifest;
 - nothing is signed or released, and `official-entry.py` never lists it
   (`BUNDLED_ONLY_IDS`).
 
@@ -228,12 +230,17 @@ ahead:
   the source has exactly its entry's usages, as the pinned Rust validator
   counts them.
 
-It stays `held` with `hostApi` 1.14: `--release` refuses it, the pinned
-packager refuses its manifest, nothing is signed. Its release needs a pin
-whose DeckPilot has plugin API 1.14 and bundles it (`BUNDLED_PLUGIN_IDS`,
-its `bundled.json` entry), then the reviewed change that removes `hostApi`
-and `held`, and the tag `deckpilot.scripts--v0.1.0`, which only the owner
-authorizes.
+Since the pin moved to DeckPilot `ca33f86f` (knittingcode/deckpilot#597:
+plugin API 1.14, `deckpilot.scripts` among `BUNDLED_PLUGIN_IDS`) it is
+released: no longer `held`, compared with those reviewed files exactly
+(DeckPilot keeps no contract until its `bundled.json` carries the signed
+release), admitted exactly as its policy entry reviews it, packaged and
+signed like the other privileged plugins (tag `deckpilot.scripts--v0.1.0`).
+
+A held-ahead plugin is held until the pinned DeckPilot both has its plugin
+API and bundles it: `deckpilot.git-providers` (1.14, not bundled, no policy
+entry) stays held ahead at this pin, `--release` refuses it and the pinned
+packager must refuse it.
 
 #### A privileged plugin held ahead: `deckpilot.calls` 0.1.0
 
@@ -382,9 +389,10 @@ ahead of the pin; module … bytes, only the host ABI imported, package
 pinned packager accepts `deckpilot.scripts` 0.1.0 as its policy entry
 reviews it, and the log says `package --first-party accepts exactly its
 reviewed policy entry, the package is discarded`; `deckpilot.calls` and
-`deckpilot.git-providers` are still refused. `tools/tests/test_check_official.py`
-runs `ahead_refused` itself with a stub packager (accepted as reviewed,
-accepted otherwise, gate closed, refused).
+`deckpilot.git-providers` are still refused. Since Scripts is released that
+allowance is gone: a held-ahead plugin the packager accepts fails, whatever
+the policy says. `tools/tests/test_check_official.py` runs `ahead_refused`
+itself with a stub packager (accepted, refused).
 
 `deckpilot.scripts` (`scripts/`) is one: the Scripts runtime, QuickJS-NG
 compiled into its wasm module ([its README](scripts/README.md)). Its C code

@@ -1115,7 +1115,7 @@ def matrix(deckpilot):
         "     official/marketplace/ and the pinned DeckPilot checkout. Do not edit by hand;",
         "     `tools/official-entry.py check` (official.yml) fails when it is out of date. -->",
         "",
-        "The nine plugins DeckPilot bundles, as this repository builds, signs and",
+        "The ten plugins DeckPilot bundles, as this repository builds, signs and",
         "(once allowed) lists them. Procedure and gates: [official-marketplace.md](official-marketplace.md).",
         "",
         "| Host | |",

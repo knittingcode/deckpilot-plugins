@@ -23,7 +23,7 @@
       "path": "git-providers",
       "id": "deckpilot.git-providers",
       "permissions": ["connections", "device", "dialogs", "openUrl"],
-      "held": "needs plugin API 1.14 (connections: the `connections` permission, `connection` parameters, `openUrl.connections`), which no DeckPilot has yet: its contracts (knittingcode/deckpilot#451), host side and bundling come first, then its security review and release",
+      "held": "needs plugin API 1.14 (connections: the `connections` permission, `connection` parameters, `openUrl.connections`) and DeckPilot bundling it: the pinned DeckPilot has plugin API 1.14 (knittingcode/deckpilot#597) but does not bundle it; its contracts (knittingcode/deckpilot#451), host side, reviewed privileged policy entry and bundling come first, then its security review and release",
       "hostApi": "1.14"
     },
     {
@@ -54,9 +54,7 @@
     {
       "path": "scripts",
       "id": "deckpilot.scripts",
-      "permissions": ["hostViews", "scripts"],
-      "held": "needs plugin API 1.14 (the `scripts` permission, the `script` parameter kind, the `scripts` view), which no DeckPilot has yet. Reviewed: the privileged policy entry of 0.1.0, its reviewed files and its vendored C code are in the pinned DeckPilot (knittingcode/deckpilot#576). Still to come: the agent's plugin API 1.14 and DeckPilot bundling it (P8), then a pin of that DeckPilot and the release (P9)",
-      "hostApi": "1.14"
+      "permissions": ["hostViews", "scripts"]
     },
     {
       "path": "workflows",

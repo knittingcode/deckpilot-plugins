@@ -38,7 +38,8 @@ PUBLISHER = "deckpilot"
 # releases (tools/official-entry.py promote).
 BUNDLED_PLUGIN_IDS = frozenset({
     "deckpilot.docker", "deckpilot.git", "deckpilot.github", "deckpilot.gitlab", "deckpilot.jira",
-    "deckpilot.notifications", "deckpilot.projects", "deckpilot.workflows", "deckpilot.workspace",
+    "deckpilot.notifications", "deckpilot.projects", "deckpilot.scripts", "deckpilot.workflows",
+    "deckpilot.workspace",
 })
 
 def _ahead_of_pin_ids():
