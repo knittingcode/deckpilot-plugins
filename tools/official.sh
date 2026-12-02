@@ -32,7 +32,9 @@
 #
 # A plugin held ahead of the pin (check-official.py AHEAD_OF_PIN: its plugin
 # API is newer than the pinned DeckPilot's) is held, and package checks its
-# module instead of its manifest (ahead_refused).
+# module, then requires the pinned packager to refuse its manifest, or to
+# accept only exactly its reviewed policy entry, the package discarded
+# (ahead_refused).
 #
 # A `held` plugin (plugins.json: its source is on main while a plugin API
 # 1.9 privileged kind keeps it from a release) is checked, tested, built
@@ -347,7 +349,7 @@ package() {
   while read -r path id version crate kind; do
     local pkg=$PACKAGES/$id-$version.dpplugin
     if [ "$kind" = held ]; then
-      summary "| \`$id\` | $version | held | \`$(sha "$(module_of "$OUT/target-guest" "$crate")")\` | refused (privileged kinds) | |"
+      summary "| \`$id\` | $version | held | \`$(sha "$(module_of "$OUT/target-guest" "$crate")")\` | none (held: refused, or accepted as reviewed and discarded) | |"
       continue
     fi
     summary "| \`$id\` | $version | $kind | \`$(sha "$(module_of "$OUT/target-guest" "$crate")")\` | \`$(sha "$pkg")\` | $(size "$pkg") |"
@@ -607,7 +609,7 @@ fresh_build() {
   while read -r path id version crate kind; do
     printf '%s  module %s\n' "$(sha "$(module_of "$OUT/fresh" "$crate")")" "$id-$version" >>"$sums"
     if [ "$kind" = held ]; then
-      printf 'held  package %s.dpplugin refused (privileged kinds)\n' "$id-$version" >>"$sums"
+      printf 'held  package %s.dpplugin none (held)\n' "$id-$version" >>"$sums"
       continue
     fi
     printf '%s  package %s.dpplugin (%s bytes)\n' "$(sha "$OUT/fresh-packages/$id-$version.dpplugin")" \

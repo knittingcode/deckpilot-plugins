@@ -378,7 +378,13 @@ plugin is a member, so it was added untested in CI. Its first run is the CI
 of `deckpilot.scripts` (P5, #95). That PR's review confirms the *Build,
 test, check and package official plugins* log shows `deckpilot.scripts: held
 ahead of the pin; module … bytes, only the host ABI imported, package
---first-party refused, as required`.
+--first-party refused, as required`. Since the pin of DeckPilot 0.19.1 the
+pinned packager accepts `deckpilot.scripts` 0.1.0 as its policy entry
+reviews it, and the log says `package --first-party accepts exactly its
+reviewed policy entry, the package is discarded`; `deckpilot.calls` and
+`deckpilot.git-providers` are still refused. `tools/tests/test_check_official.py`
+runs `ahead_refused` itself with a stub packager (accepted as reviewed,
+accepted otherwise, gate closed, refused).
 
 `deckpilot.scripts` (`scripts/`) is one: the Scripts runtime, QuickJS-NG
 compiled into its wasm module ([its README](scripts/README.md)). Its C code

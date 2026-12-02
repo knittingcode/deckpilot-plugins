@@ -148,6 +148,7 @@ import hashlib
 import json
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 DECKPILOT_GIT = "https://github.com/knittingcode/deckpilot"
@@ -390,15 +391,20 @@ def privileged_usages(manifest):
     """Every use of a plugin API 1.9 privileged kind, as (JSON path, what).
 
     Mirrors `usages` in DeckPilot's crates/deckpilot-plugin-manifest/src/
-    privileged.rs at the pinned commit exactly (each usage there reports
+    privileged.rs at the pinned commit (each usage there reports
     IssueCode::FirstPartyOnly): privileged permission kinds,
     `openUrl.fromParams`, `node.changesContext`, `resource` and (plugin API
     1.14) `script` action parameters, variable host sources, host views,
     `runtime.limits` and `runtime.hostCalls` (1.14, the Scripts runtime),
-    `statusItems` and `dashboardCards` (present at all, even empty). Not
-    mirrored: the constructs of 1.14's connections (connections_check.rs)
-    and 1.16's Calls (calls_rules.rs), whose plugins are held ahead of the
-    pin and have no policy entry, so nothing here compares them with one.
+    `statusItems` and `dashboardCards` (present at all, even empty). NOT
+    mirrored, so this is not the Rust list for every manifest: the
+    `connections` and `calls` permission kinds and the constructs of
+    1.14's connections (connections_check.rs) and 1.16's Calls
+    (calls_rules.rs). Their plugins are held ahead of the pin with no
+    policy entry; a privileged plugin's manifest is in any case also
+    compared JSON-strictly with its reviewed files or contract, and the
+    pinned Rust packager is the authority. Mirror them with their first
+    policy entry.
     The package step's
     `deckpilot-registry package --first-party` runs the Rust validator on
     the same manifest; tools/tests/test_check_official.py holds this mirror
@@ -852,9 +858,19 @@ def main():
                 compare_contract(where, directory, manifest, reviewed)
             # The reviewed C code of that version (DeckPilot's
             # vendored-c.json): official/Cargo.lock names exactly its crates.
-            record = args.deckpilot / REVIEWED / f"{mid}-{manifest.get('version', '')}" / VENDORED_C
-            if record.is_file():
+            # Required for a plugin that links reviewed C code
+            # (VENDORED_C_IDS) unless it is held ahead at a version the pin
+            # has not reviewed (never released so): from its reviewed files,
+            # else from its contract.
+            records = [args.deckpilot / REVIEWED / f"{mid}-{manifest.get('version', '')}" / VENDORED_C,
+                       args.deckpilot / CONTRACTS / mid / VENDORED_C]
+            record = next((r for r in records if r.is_file()), None)
+            if record is not None:
                 check_vendored_c(where, root / "Cargo.lock", load(record))
+            elif mid in VENDORED_C_IDS and (not ahead or reviewed is not None):
+                problem(f"{where}: the pinned DeckPilot keeps no {VENDORED_C} for {mid} "
+                        f"{manifest.get('version')} (its reviewed files or contract): the C code it links is "
+                        "reviewed code, and its release is compared with that record")
         rows.append((path, mid, manifest.get("version", ""), package, kind))
 
     if args.release is not None:
@@ -893,6 +909,9 @@ REVIEWED = Path("crates/deckpilot-plugin-registry/publisher/reviewed")
 # (deckpilot.scripts 0.1.0: QuickJS-NG through rquickjs-sys, with its
 # vendored wasi-libc libc.a), kept with its reviewed files at the pin.
 VENDORED_C = "vendored-c.json"
+# The plugins that link third-party C code, fixed here: each needs that
+# record (changing this is a change of this checker, reviewed as tooling).
+VENDORED_C_IDS = frozenset({"deckpilot.scripts"})
 
 
 def check_vendored_c(where, lock, record):
@@ -904,9 +923,12 @@ def check_vendored_c(where, lock, record):
     if not isinstance(crates, dict) or not crates or not isinstance(rq.get("version"), str):
         problem(f"{where}: DeckPilot's {VENDORED_C} at the pin names no crates")
         return
-    text = lock.read_text(encoding="utf-8") if lock.is_file() else ""
-    packages = [dict(re.findall(r'(?m)^(name|version|source|checksum) = "([^"]*)"', block))
-                for block in re.split(r"(?m)^\[\[package\]\]$", text)[1:]]
+    try:
+        packages = tomllib.loads(lock.read_text(encoding="utf-8")).get("package", [])
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as err:
+        problem(f"{where}: official/Cargo.lock cannot be read as TOML: {err}")
+        return
+    packages = [p for p in packages if isinstance(p, dict)] if isinstance(packages, list) else []
     for name, checksum in sorted(crates.items()):
         locked = [p for p in packages if p.get("name") == name]
         if [(p.get("version"), p.get("source"), p.get("checksum")) for p in locked] != \
