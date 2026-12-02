@@ -37,7 +37,8 @@ skipped. The module of a bundled release is pinned by DeckPilot
 runs DeckPilot's released-pins guard on a build of the source, so a source
 that no longer builds the released module under its version fails.
 
-The code of the five privileged plugins (those of `privileged-policy.json`)
+The code of the six privileged plugins (those of `privileged-policy.json`,
+`deckpilot.scripts` among them since its 0.1.0 entry, still held ahead)
 is frozen as reviewed: `reviewed-sources.json` holds the sha256 of each
 one's `Cargo.toml`, `manifest.json` and every file under `src/`.
 `tools/check-official.py` fails on another file (a new module, a
@@ -159,8 +160,8 @@ plugin again in a copy of `official/` to test every rule above. Removing
 `held` is a reviewed change after the security review of DeckPilot's
 `docs/marketplace/publisher-review-request.md` opens the gate here and in
 DeckPilot; for the five privileged plugins it was made on 2026-11-21, so
-no plugin on main is held for its privileged kinds (`deckpilot.projects`
-0.2.0 is held ahead of the pin, below). Until a plugin's release is in DeckPilot's
+no plugin on main is held for its privileged kinds alone (`deckpilot.scripts`
+0.1.0 is held ahead of the pin, below). Until a plugin's release is in DeckPilot's
 `artifacts.json`, DeckPilot keeps bundling its own build of the version it
 shipped.
 
@@ -193,12 +194,46 @@ otherwise:
 - `package`, `repro` and `fresh-build` build its module and hold it to
   three rules: it imports only the host ABI (`tools/check-wasm-imports.py`),
   it is within the 4 MiB cap, and it is byte-identical across builds;
-- the pinned `package --first-party` must refuse its manifest;
+- the pinned `package --first-party` must refuse its manifest, unless the
+  pinned privileged policy reviews exactly that manifest with an approved
+  review (`deckpilot.scripts` 0.1.0 since the pin of DeckPilot 0.19.1: the
+  packager has no plugin API of its own); that package is discarded;
 - nothing is signed or released, and `official-entry.py` never lists it
   (`BUNDLED_ONLY_IDS`).
 
 Its release removes `hostApi` and `held` once the pinned DeckPilot has the
 API, its contract and, for a privileged plugin, its reviewed policy entry.
+
+#### A privileged plugin reviewed while held ahead: `deckpilot.scripts` 0.1.0
+
+DeckPilot reviewed Scripts 0.1.0 before it bundles it and before its agent
+has plugin API 1.14 (knittingcode/deckpilot#576): the pin of DeckPilot
+0.19.1 (`f98d391a`, plugin API 1.13) has its policy entry (`scripts` with
+`fs`, `process` and `shell`, `hostViews`; six constructs: both
+permissions, the `script` parameter, the `scripts` view, `runtime.limits`
+and `runtime.hostCalls`) and its reviewed files,
+`publisher/reviewed/deckpilot.scripts-0.1.0/` (the manifest, `LICENSE`,
+locales and icon, and `vendored-c.json`, the reviewed C code). So, held
+ahead:
+
+- `reviewed-sources.json` freezes its `Cargo.toml`, `manifest.json` and
+  `src/`, like the other privileged plugins' (`REVIEWED_PRIVILEGED_IDS`);
+- `check --deckpilot` compares it with those reviewed files exactly (the
+  manifest but `version` and `repository`, the locales, assets and
+  `LICENSE`), and `official/Cargo.lock` must lock exactly the rquickjs
+  crates `vendored-c.json` names, at their version and checksum (the
+  crates carry the QuickJS-NG sources and the wasi-libc `libc.a`);
+- `privileged_usages` knows the 1.14 constructs (the `scripts` kind and
+  view, the `script` parameter, `runtime.limits`, `runtime.hostCalls`), so
+  the source has exactly its entry's usages, as the pinned Rust validator
+  counts them.
+
+It stays `held` with `hostApi` 1.14: `--release` refuses it, the pinned
+packager refuses its manifest, nothing is signed. Its release needs a pin
+whose DeckPilot has plugin API 1.14 and bundles it (`BUNDLED_PLUGIN_IDS`,
+its `bundled.json` entry), then the reviewed change that removes `hostApi`
+and `held`, and the tag `deckpilot.scripts--v0.1.0`, which only the owner
+authorizes.
 
 #### A privileged plugin held ahead: `deckpilot.calls` 0.1.0
 
@@ -343,7 +378,13 @@ plugin is a member, so it was added untested in CI. Its first run is the CI
 of `deckpilot.scripts` (P5, #95). That PR's review confirms the *Build,
 test, check and package official plugins* log shows `deckpilot.scripts: held
 ahead of the pin; module … bytes, only the host ABI imported, package
---first-party refused, as required`.
+--first-party refused, as required`. Since the pin of DeckPilot 0.19.1 the
+pinned packager accepts `deckpilot.scripts` 0.1.0 as its policy entry
+reviews it, and the log says `package --first-party accepts exactly its
+reviewed policy entry, the package is discarded`; `deckpilot.calls` and
+`deckpilot.git-providers` are still refused. `tools/tests/test_check_official.py`
+runs `ahead_refused` itself with a stub packager (accepted as reviewed,
+accepted otherwise, gate closed, refused).
 
 `deckpilot.scripts` (`scripts/`) is one: the Scripts runtime, QuickJS-NG
 compiled into its wasm module ([its README](scripts/README.md)). Its C code
@@ -358,11 +399,11 @@ the *Dependency policy* job of official.yml).
 `official/privileged-policy.json` is a byte copy of DeckPilot's
 `crates/deckpilot-plugin-registry/publisher/privileged-policy.json`
 (`check --deckpilot` compares them at the pinned commit): for each of the
-five privileged plugins, the **one** reviewed version, its exact
+six privileged plugins, each reviewed version, its exact
 `permissions` and every privileged usage with its JSON value, and the
 security review (`review`, `null` until it is recorded). `check` refuses
-an invalid policy (version 1, `minThreshold` at least 2, only those five,
-each once, process execution only git for `deckpilot.git` and docker for
+an invalid policy (version 1, `minThreshold` at least 2, only those six,
+each version once, process execution only git for `deckpilot.git` and docker for
 `deckpilot.docker`). With the gate open (`PRIVILEGED_GATE_OPEN = True`
 here, `PRIVILEGED_GATE_OPEN = true` in DeckPilot, both reviewed changes),
 a plugin that is no longer held must be **exactly** its entry, with an

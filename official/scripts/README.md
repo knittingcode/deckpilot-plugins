@@ -325,10 +325,17 @@ this manifest follows it before P9.
   `docs/scripts-supply-chain-review.md` verifies all of them byte for byte
   against their upstreams.
 
-  Removing `held` without that record is not allowed (the `held` reason in
-  `official/plugins.json` says so).
-- The privileged policy entry, the contract at the pin, `PLUGIN_API` 1.14
-  (P8), and the security review sign-off.
+  Done: DeckPilot recorded them as reviewed with the 0.1.0 policy entry
+  (knittingcode/deckpilot#576,
+  `publisher/reviewed/deckpilot.scripts-0.1.0/vendored-c.json`), and
+  `check --deckpilot` holds `official/Cargo.lock` to that record at the
+  pin; `official/reviewed-sources.json` covers this plugin.
+- Done: the privileged policy entry of 0.1.0 and its security review
+  sign-off (DeckPilot #576, pinned at `f98d391a`), and its reviewed files
+  at the pin, which this source is compared with exactly.
+- Open: `PLUGIN_API` 1.14 in DeckPilot's agent and DeckPilot bundling this
+  plugin (P8: `BUNDLED_PLUGIN_IDS`, `bundled.json`), then a pin of that
+  DeckPilot, which removes `hostApi` and `held`.
 - **The version contract ships in the same release as the host's.** This
   guest refuses a read whose replies before the end name no version
   (`invalidResponse`), so it must be released together with the
