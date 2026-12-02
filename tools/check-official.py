@@ -148,7 +148,6 @@ import hashlib
 import json
 import re
 import sys
-import tomllib
 from pathlib import Path
 
 DECKPILOT_GIT = "https://github.com/knittingcode/deckpilot"
@@ -923,6 +922,7 @@ def check_vendored_c(where, lock, record):
     if not isinstance(crates, dict) or not crates or not isinstance(rq.get("version"), str):
         problem(f"{where}: DeckPilot's {VENDORED_C} at the pin names no crates")
         return
+    import tomllib  # Python 3.11+, only here: importers of this checker need not have it
     try:
         packages = tomllib.loads(lock.read_text(encoding="utf-8")).get("package", [])
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as err:

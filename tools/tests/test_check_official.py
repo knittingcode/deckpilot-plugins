@@ -177,9 +177,11 @@ def contracts_of(official, dp):
     (dst / "vendored-c.json").write_text(VENDORED)
 
 
+# What the pin's vendored-c.json names: the rquickjs crates official/Cargo.lock
+# locks (a crate missing there leaves it out, and the cases then fail).
 VENDORED = json.dumps({"rquickjs": {"version": "0.15.0", "crates": {
-    n: re.search(rf'(?m)^name = "{n}"\nversion = "0\.15\.0"\nsource = "[^"]+"\nchecksum = "([0-9a-f]+)"',
-                 (ROOT / "official/Cargo.lock").read_text()).group(1) for n in ("rquickjs", "rquickjs-core", "rquickjs-sys")}}})
+    p["name"]: p.get("checksum") for p in __import__("tomllib").loads((ROOT / "official/Cargo.lock").read_text())["package"]
+    if p["name"] in ("rquickjs", "rquickjs-core", "rquickjs-sys") and p.get("version") == "0.15.0"}}})
 
 
 REVIEWED_DIR = Path("crates/deckpilot-plugin-registry/publisher/reviewed")
