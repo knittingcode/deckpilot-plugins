@@ -333,9 +333,11 @@ this manifest follows it before P9.
 - Done: the privileged policy entry of 0.1.0 and its security review
   sign-off (DeckPilot #576, pinned at `f98d391a`), and its reviewed files
   at the pin, which this source is compared with exactly.
-- Open: `PLUGIN_API` 1.14 in DeckPilot's agent and DeckPilot bundling this
-  plugin (P8: `BUNDLED_PLUGIN_IDS`, `bundled.json`), then a pin of that
-  DeckPilot, which removes `hostApi` and `held`.
+- Done: `PLUGIN_API` 1.14 in DeckPilot's agent and this plugin among its
+  `BUNDLED_PLUGIN_IDS` (knittingcode/deckpilot#597, pinned at `ca33f86f`);
+  `hostApi` and `held` are removed and 0.1.0 is released from its tag. Its
+  `bundled.json` entry (and contract) follow in DeckPilot from the signed
+  release.
 - **The version contract ships in the same release as the host's.** This
   guest refuses a read whose replies before the end name no version
   (`invalidResponse`), so it must be released together with the

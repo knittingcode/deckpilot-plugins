@@ -108,7 +108,8 @@ RESERVED_PUBLISHERS = frozenset({
 # at the pinned commit): the agent refuses them from any registry.
 BUNDLED_PLUGIN_IDS = frozenset({
     "deckpilot.docker", "deckpilot.git", "deckpilot.github", "deckpilot.gitlab", "deckpilot.jira",
-    "deckpilot.notifications", "deckpilot.projects", "deckpilot.workflows", "deckpilot.workspace",
+    "deckpilot.notifications", "deckpilot.projects", "deckpilot.scripts", "deckpilot.workflows",
+    "deckpilot.workspace",
 })
 # The official plugins the signed index may serve (no plugin API 1.9
 # privileged kind), and the ones bundled in DeckPilot only. Together exactly

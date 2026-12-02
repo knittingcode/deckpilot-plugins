@@ -73,8 +73,10 @@ neither cargo nor the manifest schema does:
   deckpilot.calls: 1.16, `calls`;
   deckpilot.projects: 1.13, none). Its plugins.json entry must be `held`
   and carry `hostApi`, exactly its AHEAD_OF_PIN level, and only while the
-  pinned plugin API is lower (a pin that reaches it fails until `hostApi`
-  is removed, and the plugin is then checked like any other). For it
+  pinned DeckPilot lacks it: its plugin API is lower, or it does not bundle
+  the plugin (BUNDLED_PLUGIN_IDS; deckpilot.git-providers at the 1.14 pin).
+  A pin that has both fails until `hostApi` is removed, and the plugin is
+  then checked like any other. For it
   alone: it need not be one DeckPilot bundles yet, engines.pluginApi must
   be exactly `^<hostApi>` (engines.deckpilot is not compared with the
   pinned version), and it is held without a plugin API 1.9 privileged
@@ -109,9 +111,7 @@ neither cargo nor the manifest schema does:
   kinds of AHEAD_OF_PIN are refused in every manifest but their own
   plugin's while it is held ahead. It is `held` in --list, so it is never
   packaged, signed, released or given a Marketplace entry; official.sh
-  requires the pinned packager to refuse it (or, for a version the pinned
-  policy reviews exactly, discards the package it accepts) and its module
-  to import only
+  requires the pinned packager to refuse it and its module to import only
   the host ABI, within the package's module cap. deckpilot.projects 0.2.0
   (the typed repository variables) is the released, privileged case: while
   it is held, no 0.1.x patch of it is released either. 0.2.0 was released
@@ -131,7 +131,12 @@ neither cargo nor the manifest schema does:
   files exactly (compare_contract without `ahead_api`: the manifest but
   `version` and `repository`, the locales, assets and LICENSE). It stays
   held (`--release` refuses it) until the pinned DeckPilot has plugin API
-  1.14 and bundles it.
+  1.14 and bundles it. The pin of DeckPilot ca33f86f (#597: plugin API 1.14,
+  deckpilot.scripts in BUNDLED_PLUGIN_IDS) has both, so 0.1.0 is released:
+  compared with those reviewed files (contract_of; DeckPilot keeps no
+  contract until its bundled.json carries the release) and admitted exactly
+  as its entry reviews it. deckpilot.git-providers stays held ahead at that
+  pin: it has plugin API 1.14 but DeckPilot does not bundle it.
 
 --list prints `<path> <id> <version> <package> <kind>` per member, kind
 `plugin`, `held` (a plugin marked held) or `fixture`. Without --list, each
@@ -155,7 +160,8 @@ PUBLISHER = "deckpilot"
 # DeckPilot's BUNDLED_PLUGIN_IDS (crates/deckpilot-plugin-bundled/src/lib.rs).
 BUNDLED_PLUGIN_IDS = frozenset({
     "deckpilot.docker", "deckpilot.git", "deckpilot.github", "deckpilot.gitlab", "deckpilot.jira",
-    "deckpilot.notifications", "deckpilot.projects", "deckpilot.workflows", "deckpilot.workspace",
+    "deckpilot.notifications", "deckpilot.projects", "deckpilot.scripts", "deckpilot.workflows",
+    "deckpilot.workspace",
 })
 # The privileged permission kinds a reviewed policy entry may name
 # (PermissionKind::is_first_party_only): plugin API 1.9's and 1.14's
@@ -790,9 +796,9 @@ def main():
             if kind != "plugin" or held is None or (AHEAD_OF_PIN.get(mid) or {}).get("api") != host_api:
                 problem(f"{where}: `hostApi` is only for a held plugin of AHEAD_OF_PIN "
                         f"(tools/check-official.py), at exactly its level")
-            elif api_ok(f"^{host_api}", args.plugin_api):
-                problem(f"{where}: the pinned DeckPilot's plugin API {args.plugin_api} has {host_api}; remove "
-                        "`hostApi`, the plugin is then checked like any other")
+            elif api_ok(f"^{host_api}", args.plugin_api) and mid in BUNDLED_PLUGIN_IDS:
+                problem(f"{where}: the pinned DeckPilot's plugin API {args.plugin_api} has {host_api} and it "
+                        "bundles the plugin; remove `hostApi`, the plugin is then checked like any other")
             else:
                 ahead = True
                 ahead_rows.append((mid, host_api))
@@ -846,7 +852,11 @@ def main():
             # exactly the reviewed ones.
             reviewed = args.deckpilot / REVIEWED / f"{mid}-{manifest.get('version', '')}"
             reviewed = reviewed if ahead and (reviewed / "manifest.json").is_file() else None
-            if ahead and mid not in BUNDLED_PLUGIN_IDS and not (args.deckpilot / CONTRACTS / mid / "manifest.json").is_file():
+            # Held ahead without a contract at the pin: compared with the
+            # reviewed files of its version if the pin has them, else only
+            # a plugin the pin does not bundle may go uncompared.
+            no_contract = not (args.deckpilot / CONTRACTS / mid / "manifest.json").is_file()
+            if ahead and no_contract and (mid not in BUNDLED_PLUGIN_IDS or reviewed is not None):
                 if reviewed is None:
                     print(f"{where}: held ahead of the pin (plugin API {host_api}); the pinned DeckPilot has no "
                           "contract for it yet", file=sys.stderr)
