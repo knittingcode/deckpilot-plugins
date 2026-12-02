@@ -41,6 +41,36 @@
       }
     },
     {
+      "id": "deckpilot.scripts",
+      "path": "scripts",
+      "version": "0.1.0",
+      "files": {
+        "Cargo.toml": "cdf9fe40261c44e6141e800e0b06a60143bf7841b361e4dc1bfbd8be830a5e7c",
+        "manifest.json": "0a7a63ba3d02932cd5c636b00d841cdb455a6809845d33cc5d8230352e887ef3",
+        "src/api/base64.rs": "e17aeac978345dd20d2f6fe86335ead0a5caad9cd269b338c326f6f7a8c09373",
+        "src/api/confirm.rs": "16749bfdc4534ec188c23e07a7622380417529389e4f018e49800ccc7ada70f3",
+        "src/api/fs.rs": "88902e6ffccbef59c1d591d779bec988c0b31944f1f1e9bbafddb56c533bf225",
+        "src/api/log.rs": "1c373c27e00d876748c4754fc2e029caacc8bf82f8eb34ca1714bcb6a7aa78ab",
+        "src/api/mod.rs": "965f92975af9df1ef2ea3f7b1e9da56852cd03707664871e4435be8a6b093f0b",
+        "src/api/path.rs": "a36436193e2739369d8bc6c584db4b2eab797b5d1a2b4596ee2f4bd83521037c",
+        "src/api/path/tests.rs": "aca07b5d64abe6798c2cf8237ba99cf5970e3968786e6b39e863ce15bf31c60a",
+        "src/api/process.rs": "9231cf023715ede7ea007caf9791a67da661ed5bcc4f2e9b5364e94b01722534",
+        "src/api/projects.rs": "02ce33d9c11d84782ec9dfad0bb52ae4cb192b0322cf2402be7af9aaa7ffe91e",
+        "src/api/tests.rs": "f7e14434a734e92d717a516096e9126d85bb40ae527f636f3cfc97a485908562",
+        "src/bridge.rs": "31b09197250fafe1b02fbb57a9b8b8b499a0d3e51c55d8c50a44f16eccc3e452",
+        "src/bridge/tests.rs": "4df83f6f672bb1ccaa3eece81f4ea7756aa40ec9566440cf39bb7c1f50f66c50",
+        "src/clock.rs": "f30cd06acb8a8544564339c4d50dd420d6a5288ed718225db4030d3cc048854c",
+        "src/lib.rs": "f22297f108e946337cff00d236508f926a2995f85e62207f7f80690b7107e0e5",
+        "src/mock.rs": "a0877def1572dd48ebb9045da94e15628fc74c472f52c6ff7c932e8f55ac7370",
+        "src/prelude.js": "3cc2d7805387c29a9601afc9303779188aad23e8c7fd2798ebfb32c1ce1ea71b",
+        "src/runtime.rs": "17c245715867fb393e1925506daa28bacbdcb7f4f0064fe001c2159350941ff9",
+        "src/tests.rs": "bb3a85797251fa43969f41e1df0aa4e795259833b7e63c49d410b024bc6bb9bd",
+        "src/tests_fixture.rs": "2f78f556208741bc3109033113a4ced6878f6384a3bf36a3de21177db0faba40",
+        "src/tests_io.rs": "bf7162fba0c806fdef4f28b1f8c4d6414ac120055a76a7a0750dbf8257769843",
+        "src/tests_remotes.rs": "f6bd6f2724e5bb4f9e0b44b2d849417268150f2651fccf4e116307f450b9c3b1"
+      }
+    },
+    {
       "id": "deckpilot.workflows",
       "path": "workflows",
       "version": "0.1.1",

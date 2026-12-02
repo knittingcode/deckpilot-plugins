@@ -34,8 +34,8 @@ neither cargo nor the manifest schema does:
 * The reviewed privileged policy: official/privileged-policy.json, a byte
   copy of DeckPilot's crates/deckpilot-plugin-registry/publisher/
   privileged-policy.json (compared with --deckpilot), must be valid
-  (version 1, minThreshold at least 2, only the five privileged plugins,
-  each once, process execution only as PROCESS_ALLOW_LIST allows). With
+  (version 1, minThreshold at least 2, only the six privileged plugins,
+  each version once, process execution only as PROCESS_ALLOW_LIST allows). With
   the gate open, a plugin with privileged usages that is not held must be
   EXACTLY its entry: an approved review, the same id and version, the same
   `permissions` (JSON equality), the same privileged usages with the same
@@ -109,7 +109,9 @@ neither cargo nor the manifest schema does:
   kinds of AHEAD_OF_PIN are refused in every manifest but their own
   plugin's while it is held ahead. It is `held` in --list, so it is never
   packaged, signed, released or given a Marketplace entry; official.sh
-  requires the pinned packager to refuse it and its module to import only
+  requires the pinned packager to refuse it (or, for a version the pinned
+  policy reviews exactly, discards the package it accepts) and its module
+  to import only
   the host ABI, within the package's module cap. deckpilot.projects 0.2.0
   (the typed repository variables) is the released, privileged case: while
   it is held, no 0.1.x patch of it is released either. 0.2.0 was released
@@ -121,7 +123,15 @@ neither cargo nor the manifest schema does:
   (REVIEWED/deckpilot.projects-0.3.0/), with a release tag the owner
   authorizes; the pin of DeckPilot 0.17.0 (8c95119b) has them, so it is
   released (AHEAD_OF_PIN keeps its level for the tests that hold it
-  again).
+  again). deckpilot.scripts 0.1.0 is the first plugin reviewed while it is
+  held ahead and before DeckPilot bundles it: the pin of DeckPilot 0.19.1
+  (f98d391a, plugin API 1.13) has its policy entry and its reviewed files
+  (REVIEWED/deckpilot.scripts-0.1.0/), so with --deckpilot a plugin held
+  ahead whose exact version DeckPilot reviewed is also compared with those
+  files exactly (compare_contract without `ahead_api`: the manifest but
+  `version` and `repository`, the locales, assets and LICENSE). It stays
+  held (`--release` refuses it) until the pinned DeckPilot has plugin API
+  1.14 and bundles it.
 
 --list prints `<path> <id> <version> <package> <kind>` per member, kind
 `plugin`, `held` (a plugin marked held) or `fixture`. Without --list, each
@@ -147,12 +157,13 @@ BUNDLED_PLUGIN_IDS = frozenset({
     "deckpilot.docker", "deckpilot.git", "deckpilot.github", "deckpilot.gitlab", "deckpilot.jira",
     "deckpilot.notifications", "deckpilot.projects", "deckpilot.workflows", "deckpilot.workspace",
 })
-# Plugin API 1.9's privileged permission kinds
-# (PermissionKind::is_first_party_only). Every privileged usage, permissions
-# and the rest, is privileged_usages() below.
-PRIVILEGED_KINDS = frozenset({"tools", "resources", "projectContext", "hostViews"})
-# ViewKind::is_host_view: the app's own screens.
-HOST_VIEW_KINDS = frozenset({"workflows", "projects"})
+# The privileged permission kinds a reviewed policy entry may name
+# (PermissionKind::is_first_party_only): plugin API 1.9's and 1.14's
+# `scripts` (deckpilot.scripts, DeckPilot #576). Every privileged usage,
+# permissions and the rest, is privileged_usages() below.
+PRIVILEGED_KINDS = frozenset({"tools", "resources", "projectContext", "hostViews", "scripts"})
+# ViewKind::is_host_view: the app's own screens (`scripts` since 1.14).
+HOST_VIEW_KINDS = frozenset({"workflows", "projects", "scripts"})
 # The privileged-kinds gate of DeckPilot's publisher signature. Opening it is
 # a reviewed change here AND in DeckPilot (this one, pending the owner's
 # approval after the independent security review). Open, it still admits
@@ -258,8 +269,8 @@ PROCESS_ALLOW_LIST = {"deckpilot.git": ["git"], "deckpilot.docker": ["docker"]}
 # here, DeckPilot's at the pinned commit, and its rules.
 PRIVILEGED_POLICY = "privileged-policy.json"
 DECKPILOT_PRIVILEGED_POLICY = "crates/deckpilot-plugin-registry/publisher/privileged-policy.json"
-PRIVILEGED_PLUGIN_IDS = ("deckpilot.docker", "deckpilot.git", "deckpilot.projects", "deckpilot.workflows",
-                         "deckpilot.workspace")
+PRIVILEGED_PLUGIN_IDS = ("deckpilot.docker", "deckpilot.git", "deckpilot.projects", "deckpilot.scripts",
+                         "deckpilot.workflows", "deckpilot.workspace")
 MIN_THRESHOLD = 2
 # The policy read by main() (None: not read; official-entry.py never admits
 # a privileged plugin whatever it holds).
@@ -381,9 +392,14 @@ def privileged_usages(manifest):
     Mirrors `usages` in DeckPilot's crates/deckpilot-plugin-manifest/src/
     privileged.rs at the pinned commit exactly (each usage there reports
     IssueCode::FirstPartyOnly): privileged permission kinds,
-    `openUrl.fromParams`, `node.changesContext`, `resource` action
-    parameters, variable host sources, host views, `statusItems` and
-    `dashboardCards` (present at all, even empty). The package step's
+    `openUrl.fromParams`, `node.changesContext`, `resource` and (plugin API
+    1.14) `script` action parameters, variable host sources, host views,
+    `runtime.limits` and `runtime.hostCalls` (1.14, the Scripts runtime),
+    `statusItems` and `dashboardCards` (present at all, even empty). Not
+    mirrored: the constructs of 1.14's connections (connections_check.rs)
+    and 1.16's Calls (calls_rules.rs), whose plugins are held ahead of the
+    pin and have no policy entry, so nothing here compares them with one.
+    The package step's
     `deckpilot-registry package --first-party` runs the Rust validator on
     the same manifest; tools/tests/test_check_official.py holds this mirror
     to DeckPilot's own manifests.
@@ -406,15 +422,22 @@ def privileged_usages(manifest):
             found.append((f"contributes.actions[{a}].node.changesContext", "`node.changesContext`"))
         for q, parameter in enumerate(action.get("parameters") or []):
             kind = parameter.get("kind") if isinstance(parameter, dict) else None
-            # ParameterKind is tagged by `type`: {"type": "resource", "kinds": [...]}.
-            if isinstance(kind, dict) and kind.get("type") == "resource":
-                found.append((f"contributes.actions[{a}].parameters[{q}].kind", "a `resource` parameter"))
+            # ParameterKind is tagged by `type`: {"type": "resource", "kinds": [...]},
+            # {"type": "script"} (plugin API 1.14).
+            if isinstance(kind, dict) and kind.get("type") in ("resource", "script"):
+                found.append((f"contributes.actions[{a}].parameters[{q}].kind", f"a `{kind['type']}` parameter"))
     for i, variable in enumerate(contributes.get("variables") or []):
         if isinstance(variable, dict) and variable.get("source") is not None:
             found.append((f"contributes.variables[{i}].source", f"the host source `{variable['source']}`"))
     for i, view in enumerate(contributes.get("views") or []):
         if isinstance(view, dict) and view.get("kind") in HOST_VIEW_KINDS:
             found.append((f"contributes.views[{i}].kind", f"the `{view['kind']}` view"))
+    # Plugin API 1.14: the Scripts plugin's runtime (scripts.rs).
+    runtime = m.get("runtime") if isinstance(m.get("runtime"), dict) else {}
+    if runtime.get("limits") is not None:
+        found.append(("runtime.limits", "`runtime.limits`"))
+    if runtime.get("hostCalls") is not None:
+        found.append(("runtime.hostCalls", "`runtime.hostCalls`"))
     if contributes.get("statusItems") is not None:
         found.append(("contributes.statusItems", "`statusItems`"))
     if contributes.get("dashboardCards") is not None:
@@ -586,7 +609,7 @@ REVIEWED_SOURCES = "reviewed-sources.json"
 # the files the check reads: a pull request that drops a plugin from both
 # privileged-policy.json and reviewed-sources.json still fails. Changing
 # this list is a change of this checker, reviewed as tooling.
-REVIEWED_PRIVILEGED_IDS = ("deckpilot.docker", "deckpilot.git", "deckpilot.projects",
+REVIEWED_PRIVILEGED_IDS = ("deckpilot.docker", "deckpilot.git", "deckpilot.projects", "deckpilot.scripts",
                            "deckpilot.workflows", "deckpilot.workspace")
 
 
@@ -813,12 +836,25 @@ def main():
         if kind != "fixture" and args.deckpilot:
             # Only a plugin DeckPilot does not bundle yet may lack a contract;
             # a released one (deckpilot.projects) is always compared.
+            # Held ahead, but this exact version already reviewed by the
+            # pinned DeckPilot (deckpilot.scripts 0.1.0): its files are
+            # exactly the reviewed ones.
+            reviewed = args.deckpilot / REVIEWED / f"{mid}-{manifest.get('version', '')}"
+            reviewed = reviewed if ahead and (reviewed / "manifest.json").is_file() else None
             if ahead and mid not in BUNDLED_PLUGIN_IDS and not (args.deckpilot / CONTRACTS / mid / "manifest.json").is_file():
-                print(f"{where}: held ahead of the pin (plugin API {host_api}); the pinned DeckPilot has no "
-                      "contract for it yet", file=sys.stderr)
+                if reviewed is None:
+                    print(f"{where}: held ahead of the pin (plugin API {host_api}); the pinned DeckPilot has no "
+                          "contract for it yet", file=sys.stderr)
             else:
                 theirs = ahead_base(args.deckpilot, mid, manifest) if ahead else contract_of(args.deckpilot, mid, manifest)
                 compare_contract(where, directory, manifest, theirs, ahead_api=host_api if ahead else None)
+            if reviewed is not None:
+                compare_contract(where, directory, manifest, reviewed)
+            # The reviewed C code of that version (DeckPilot's
+            # vendored-c.json): official/Cargo.lock names exactly its crates.
+            record = args.deckpilot / REVIEWED / f"{mid}-{manifest.get('version', '')}" / VENDORED_C
+            if record.is_file():
+                check_vendored_c(where, root / "Cargo.lock", load(record))
         rows.append((path, mid, manifest.get("version", ""), package, kind))
 
     if args.release is not None:
@@ -851,6 +887,33 @@ CONTRACTS = Path("plugins/first-party/contracts")
 # A version DeckPilot's privileged policy reviewed before its release is
 # locked: its files but the module, shaped like a contract, at the pin.
 REVIEWED = Path("crates/deckpilot-plugin-registry/publisher/reviewed")
+
+
+# The record of the third-party C code a reviewed version links
+# (deckpilot.scripts 0.1.0: QuickJS-NG through rquickjs-sys, with its
+# vendored wasi-libc libc.a), kept with its reviewed files at the pin.
+VENDORED_C = "vendored-c.json"
+
+
+def check_vendored_c(where, lock, record):
+    """Cargo.lock locks each crate of the record at exactly its version and
+    checksum (the crate's bytes, so also the C sources and the libc.a it
+    vendors), once."""
+    rq = (record or {}).get("rquickjs") if isinstance(record, dict) else None
+    crates = rq.get("crates") if isinstance(rq, dict) else None
+    if not isinstance(crates, dict) or not crates or not isinstance(rq.get("version"), str):
+        problem(f"{where}: DeckPilot's {VENDORED_C} at the pin names no crates")
+        return
+    text = lock.read_text(encoding="utf-8") if lock.is_file() else ""
+    packages = [dict(re.findall(r'(?m)^(name|version|source|checksum) = "([^"]*)"', block))
+                for block in re.split(r"(?m)^\[\[package\]\]$", text)[1:]]
+    for name, checksum in sorted(crates.items()):
+        locked = [p for p in packages if p.get("name") == name]
+        if [(p.get("version"), p.get("source"), p.get("checksum")) for p in locked] != \
+                [(rq["version"], "registry+https://github.com/rust-lang/crates.io-index", checksum)]:
+            problem(f"{where}: official/Cargo.lock locks {name} as "
+                    f"{[(p.get('version'), p.get('checksum')) for p in locked]}, but the reviewed C code "
+                    f"({VENDORED_C} at the pin) is exactly {name} {rq['version']} with checksum {checksum}")
 
 
 def contract_of(deckpilot, mid, manifest):
