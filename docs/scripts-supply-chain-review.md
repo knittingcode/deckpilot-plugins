@@ -1,7 +1,7 @@
 # Supply-chain review: the C code in deckpilot.scripts
 
 An independent review of the third-party C code that `official/scripts`
-(`deckpilot.scripts` 0.1.0, held at plugin API 1.14, 1.13 when this review was made) links into its wasm
+(`deckpilot.scripts` 0.1.0, plugin API 1.14; held at 1.13 when this review was made, released since the pin of DeckPilot `ca33f86f`) links into its wasm
 module: QuickJS-NG through the `rquickjs` crates, and the prebuilt
 wasi-libc archive that `rquickjs-sys` vendors. The reviewer wrote none of
 the Scripts code, in either repository.
@@ -255,9 +255,15 @@ between jobs, so `src/runtime.rs` steps with QuickJS's own
 
 1. Record the reviewed bytes, meaning the crate checksums of §1.1 and
    `libc.a`'s sha256, with the privileged policy entry, as
-   `official/scripts/README.md` "Before the release" requires.
+   `official/scripts/README.md` "Before the release" requires. Done:
+   DeckPilot's `publisher/reviewed/deckpilot.scripts-0.1.0/vendored-c.json`
+   (knittingcode/deckpilot#576), which `tools/check-official.py` holds
+   `official/Cargo.lock` to (the crate checksums, so the vendored `libc.a`
+   with them).
 2. Keep `tools/check-wasm-imports.py` and the two-build comparison
-   required for the Scripts module.
+   required for the Scripts module. Done: `official.sh` package and the
+   two independent builds of `official.yml` and `official-release.yml`,
+   which install the same wasm32 C toolchain.
 3. On any later `rquickjs` update, repeat §1–§6, including the
    comparison against the pinned QuickJS-NG commit and the empty
    `test262/` directory note.

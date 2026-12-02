@@ -580,6 +580,12 @@ def reviewed_reasons(policy, manifest):
     return reasons
 
 
+def ahead_kinds(manifest):
+    """The permission kinds of AHEAD_OF_PIN the manifest declares (sorted)."""
+    return sorted({p.get("kind") for p in manifest.get("permissions") or [] if isinstance(p, dict)}
+                  & AHEAD_ONLY_KINDS)
+
+
 def check_permissions(where, entry, manifest, held=False):
     """The permission policy. `held` (only check-official.py's own source
     check passes it, for a plugin plugins.json marks held) allows the
@@ -607,9 +613,13 @@ def check_permissions(where, entry, manifest, held=False):
                     "artifact cannot carry it while the gate is closed (DeckPilot "
                     "docs/marketplace/publisher-review-request.md); its source may be on main only "
                     "as a `held` plugin (plugins.json)")
-    elif not held and privileged_usages(manifest):
-        # The gate is open: exactly the reviewed policy, nothing more.
-        usages = ", ".join(f"{path}: {what}" for path, what in privileged_usages(manifest))
+    elif not held and (privileged_usages(manifest) or ahead_kinds(manifest)):
+        # The gate is open: exactly the reviewed policy, nothing more. A
+        # permission kind of AHEAD_OF_PIN (`connections`, `calls`: not
+        # mirrored in privileged_usages) counts too, so such a plugin is
+        # never released without its policy entry.
+        usages = ", ".join([f"{path}: {what}" for path, what in privileged_usages(manifest)]
+                           + [f"the `{k}` permission" for k in ahead_kinds(manifest)])
         for reason in reviewed_reasons(REVIEWED_POLICY, manifest):
             problem(f"{where}: {usages}: the reviewed privileged policy (official/{PRIVILEGED_POLICY}) "
                     f"does not admit it: {reason}")
@@ -835,7 +845,7 @@ def main():
         if held is not None:
             if kind != "plugin" or not isinstance(held, str) or not held.strip():
                 problem(f"{where}: `held` is a reason (text), for a plugin only")
-            elif not privileged_usages(manifest) and not ahead:
+            elif not privileged_usages(manifest) and not ahead_kinds(manifest) and not ahead:
                 problem(f"{where}: held, but nothing holds it (no privileged usage); remove `held`")
             else:
                 kind = "held"

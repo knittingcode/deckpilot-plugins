@@ -459,6 +459,26 @@ case("a pin that reaches 1.16 but does not bundle it: still held", ahead_member(
      extra=["--plugin-api", "1.16"])
 case("a pin that reaches 1.16 and bundles it", ahead_member(**CALLS), False, "remove `hostApi`", extra=["--plugin-api", "1.16"],
      patch=bundles_calls)
+# Once a pin bundles Git Providers, `hostApi` goes; its `connections` kind
+# (not mirrored in privileged_usages) still holds it, and released it is
+# refused without its own policy entry.
+def bundles_git_providers(text):
+    line = '"deckpilot.docker", "deckpilot.git", "deckpilot.github", '
+    assert text.count(line) == 1
+    return text.replace(line, '"deckpilot.git-providers", ' + line, 1)
+
+
+def gp_without_host_api(held):
+    return policy(lambda d: [(e.pop("hostApi"), e.pop("held") if not held else None)
+                             for e in d["plugins"] if e["path"] == "git-providers"])
+
+
+case("git-providers bundled at 1.14: held without hostApi, its connections kind holds it", gp_without_host_api(True), True,
+     r"held: deckpilot\.git-providers", patch=bundles_git_providers)
+case("git-providers bundled at 1.14, released: refused without its policy entry", gp_without_host_api(False), False,
+     r"official/git-providers: .*the `connections` permission: the reviewed privileged policy .* does not admit it: "
+     r"the review does not cover deckpilot\.git-providers", extra=["--release", "deckpilot.git-providers"],
+     patch=bundles_git_providers)
 # Git Providers at the committed pin: plugin API 1.14, which it needs, but
 # DeckPilot does not bundle it (no policy entry, no bundling yet): held ahead.
 case("deckpilot.git-providers at a 1.14 pin that does not bundle it: held ahead", lambda r: None, True,

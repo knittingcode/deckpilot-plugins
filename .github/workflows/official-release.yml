@@ -61,6 +61,7 @@ on:
       - "deckpilot.jira--v*"
       - "deckpilot.notifications--v*"
       - "deckpilot.projects--v*"
+      - "deckpilot.scripts--v*"
       - "deckpilot.workflows--v*"
       - "deckpilot.workspace--v*"
   workflow_dispatch:

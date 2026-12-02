@@ -354,5 +354,37 @@ key_test("a registry secret in the key test",
 key_test("a registry environment in the key test",
          test_workflow(others=plain_job("other", "gate", extra="    environment: registry-release\n")), False, "not allowed")
 
+# The real workflows against the bundled ids (tools/check-official.py, which
+# mirrors DeckPilot's at the pin): official-release.yml runs on exactly the
+# tags of the plugins DeckPilot bundles, and publish.yml (the community
+# registry) excludes every one of them and every plugin held ahead.
+_spec = __import__("importlib.util").util.spec_from_file_location("check_official", ROOT / "tools/check-official.py")
+_rules = __import__("importlib.util").util.module_from_spec(_spec)
+_spec.loader.exec_module(_rules)
+
+
+def _tags(path):
+    text = (ROOT / ".github/workflows" / path).read_text()
+    block = re.search(r"(?ms)^  push:\n(?:    #.*?\n)*    tags:\n(.*?)^  [a-z_]+:", text).group(1)
+    return {t for t in re.findall(r'^      - "([^"]+)"', block, re.M)}
+
+
+_release = _tags("official-release.yml")
+_want = {f"{pid}--v*" for pid in _rules.BUNDLED_PLUGIN_IDS}
+if _release == _want:
+    passed += 1
+    print("ok   official-release.yml runs on exactly the tags of the bundled plugins")
+else:
+    failed += 1
+    print(f"FAIL official-release.yml tags: missing {sorted(_want - _release)}, extra {sorted(_release - _want)}")
+_publish = _tags("publish.yml")
+_excluded = {f"!{pid}--v*" for pid in _rules.BUNDLED_PLUGIN_IDS | set(_rules.AHEAD_OF_PIN)}
+if _excluded <= _publish and "*--v*" in _publish:
+    passed += 1
+    print("ok   publish.yml excludes the tags of every bundled and held-ahead plugin")
+else:
+    failed += 1
+    print(f"FAIL publish.yml does not exclude {sorted(_excluded - _publish)}")
+
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

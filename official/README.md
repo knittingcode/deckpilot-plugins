@@ -38,7 +38,7 @@ runs DeckPilot's released-pins guard on a build of the source, so a source
 that no longer builds the released module under its version fails.
 
 The code of the six privileged plugins (those of `privileged-policy.json`,
-`deckpilot.scripts` among them since its 0.1.0 entry, still held ahead)
+`deckpilot.scripts` among them since its 0.1.0 entry)
 is frozen as reviewed: `reviewed-sources.json` holds the sha256 of each
 one's `Cargo.toml`, `manifest.json` and every file under `src/`.
 `tools/check-official.py` fails on another file (a new module, a
@@ -160,15 +160,16 @@ plugin again in a copy of `official/` to test every rule above. Removing
 `held` is a reviewed change after the security review of DeckPilot's
 `docs/marketplace/publisher-review-request.md` opens the gate here and in
 DeckPilot; for the five privileged plugins it was made on 2026-11-21, so
-no plugin on main is held for its privileged kinds alone (`deckpilot.scripts`
-0.1.0 is held ahead of the pin, below). Until a plugin's release is in DeckPilot's
+no plugin on main is held for its privileged kinds alone (`deckpilot.git-providers`
+and `deckpilot.calls` are held ahead of the pin, below). Until a plugin's release is in DeckPilot's
 `artifacts.json`, DeckPilot keeps bundling its own build of the version it
 shipped.
 
 ### Held ahead of the pin
 
-A plugin may need a plugin API that no DeckPilot has yet: `deckpilot.scripts`
-needs 1.14 (the `scripts` permission; its constructs were 1.13 until
+A plugin may need a plugin API, or bundling, that the pinned DeckPilot does
+not have yet: `deckpilot.scripts` needed 1.14 (released since the pin of
+`ca33f86f`) (the `scripts` permission; its constructs were 1.13 until
 DeckPilot gave 1.13 to `repository.open` alone, one level at a time),
 `deckpilot.git-providers` needs
 1.14 (the `connections` permission), `deckpilot.calls` needs 1.16 (the
@@ -177,8 +178,12 @@ DeckPilot gave 1.13 to `repository.open` alone, one level at a time),
 1.13 (`repository.open`, no new permission kind). `tools/check-official.py` fixes each
 id's level and new permission kinds (`AHEAD_OF_PIN`). The plugin's
 `plugins.json` entry is `held` with `hostApi`, exactly that level, accepted
-only while the pinned plugin API is lower; a pin that reaches it fails until
-`hostApi` is removed. For such a plugin alone:
+only while the pinned DeckPilot lacks its plugin API **or** does not bundle
+it (`BUNDLED_PLUGIN_IDS`; `deckpilot.git-providers` at the 1.14 pin); a pin
+that has both fails until `hostApi` is removed. Its permission kinds of
+`AHEAD_OF_PIN` (`connections`, `calls`) then still hold it, and released it
+needs its own policy entry, like any privileged usage. For such a plugin
+alone:
 
 - it need not be bundled by the pinned DeckPilot yet;
 - `engines.pluginApi` is exactly `^<hostApi>`;

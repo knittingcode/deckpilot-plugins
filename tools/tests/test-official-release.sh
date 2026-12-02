@@ -216,7 +216,7 @@ echo "== held plugins (official/plugins.json \`held\`): no release"
 # (deckpilot.projects 0.3.0 while the pin lacks plugin API 1.13: exactly
 # while plugins.json gives it `hostApi`).
 . "$root/tools/deckpilot.env"
-privileged="deckpilot.docker deckpilot.git deckpilot.projects deckpilot.workflows deckpilot.workspace"
+privileged="deckpilot.docker deckpilot.git deckpilot.projects deckpilot.scripts deckpilot.workflows deckpilot.workspace"
 ahead_ids=" $(python3 -I "$root/tools/check-official.py" --root "$root/official" --commit "$DECKPILOT_SDK_COMMIT" \
   --app-version "$DECKPILOT_VERSION" --plugin-api "$DECKPILOT_PLUGIN_API" --ahead | cut -d' ' -f1 | tr '\n' ' ') "
 projects_host_api=$(python3 -I -c 'import json, sys; print(next(e for e in json.load(open(sys.argv[1]))["plugins"] if e["id"] == "deckpilot.projects").get("hostApi", ""))' "$root/official/plugins.json")
@@ -262,7 +262,8 @@ echo "== compare in official-release.yml's checks: nothing that needs the C tool
 # The checks job runs `official.sh compare` without tools/wasm-c-toolchain.sh:
 # compare builds every member but those held ahead of the pin, and none of
 # what it builds compiles C (C_CRATES).
-crates=$("$root/tools/official.sh" compare-crates 2>/dev/null) || crates=
+crates=$("$root/tools/official.sh" compare-crates 2>/dev/null) && ok "official.sh compare-crates runs" ||
+  { bad "official.sh compare-crates fails"; crates=; }
 c_crates=$(sed -n 's/^C_CRATES="\(.*\)"$/\1/p' "$root/tools/official.sh")
 [ -n "$c_crates" ] && ok "official.sh names the members that compile C: $c_crates" || bad "no C_CRATES in official.sh"
 for c in $c_crates; do
@@ -277,6 +278,7 @@ done
 for pid in $privileged; do
   [[ $ahead_ids == *" $pid "* ]] && continue
   crate=deckpilot-${pid#deckpilot.}
+  [[ " $c_crates " == *" $crate "* ]] && continue
   grep -qx -- "$crate" <<<"$crates" && ok "compare builds $pid" || bad "compare does not build $pid"
 done
 
