@@ -9,9 +9,9 @@ The ten plugins DeckPilot bundles, as this repository builds, signs and
 
 | Host | |
 | --- | --- |
-| DeckPilot version (pin) | 0.19.1 |
+| DeckPilot version (pin) | 0.20.0 |
 | Plugin API | 1.14 |
-| DeckPilot commit (`tools/deckpilot.env`) | `ca33f86f3c6690b4e34ae270f73cb2eab1ca8f3b` |
+| DeckPilot commit (`tools/deckpilot.env`) | `d8fc2d885120cefecdcffc6f41d70ba17531cbb8` |
 | SDK pin (`official/Cargo.toml` rev) | `8dc27d5a52d0fd9407644fc9562840f458063373` |
 | Publisher keys pinned in DeckPilot | 2 (threshold 2): `BDCDC80985EB60B5`, `8C3C4E42700FA702` |
 | Privileged-kinds gate | open |
@@ -26,7 +26,7 @@ The ten plugins DeckPilot bundles, as this repository builds, signs and
 | `deckpilot.jira` | `official/jira` | 0.1.2 | 0.1.2 | `>=0.6.0 <1.0.0` | `^1.0` | `network`, `credentials`, `openUrl` | none | 0.1.2: verified, pinned keys (8f3f9b211a1f2bad, 98a1f76b2dddce87) | yes, 0.1.2 (DeckPilot >= 0.11.0) |
 | `deckpilot.notifications` | `official/notifications` | 0.1.2 | 0.1.2 | `>=0.6.0 <1.0.0` | `^1.0` | `notifications` | none | 0.1.2: verified, pinned keys (8f3f9b211a1f2bad, 98a1f76b2dddce87) | yes, 0.1.2 (DeckPilot >= 0.11.0) |
 | `deckpilot.projects` | `official/projects` | 0.3.0 | 0.3.0 | `>=0.16.0 <1.0.0` | `^1.13` | `projectContext*`, `resources*`, `profile`, `hostViews*` | none | no signed release | no: privileged (bundled in DeckPilot only) |
-| `deckpilot.scripts` | `official/scripts` | 0.1.0 | — | `>=0.16.0 <1.0.0` | `^1.14` | `scripts*`, `hostViews*` | none | no signed release | no: privileged (bundled in DeckPilot only) |
+| `deckpilot.scripts` | `official/scripts` | 0.1.0 | 0.1.0 | `>=0.16.0 <1.0.0` | `^1.14` | `scripts*`, `hostViews*` | none | no signed release | no: privileged (bundled in DeckPilot only) |
 | `deckpilot.workflows` | `official/workflows` | 0.1.1 | 0.1.1 | `>=0.10.0 <1.0.0` | `^1.9` | `hostViews*` | none | no signed release | no: privileged (bundled in DeckPilot only) |
 | `deckpilot.workspace` | `official/workspace` | 0.1.1 | 0.1.1 | `>=0.10.0 <1.0.0` | `^1.9` | `resources*`, `openUrl`, `profile` | `deckpilot.projects` `>=0.1.0 <1.0.0` (optional) | no signed release | no: privileged (bundled in DeckPilot only) |
 
