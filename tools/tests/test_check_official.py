@@ -1550,11 +1550,17 @@ if deckpilot.is_dir() and cli.is_file():
 
     # The stand-ins of these tests are the pin's files: deckpilot.projects
     # 0.3.0 is byte for byte DeckPilot's contract (it bundles 0.3.0), and
-    # deckpilot.scripts byte for byte the files DeckPilot reviewed for 0.1.0.
+    # deckpilot.scripts byte for byte the files DeckPilot reviewed for 0.1.0:
+    # publisher/reviewed/deckpilot.scripts-0.1.0/ before DeckPilot bundled
+    # it, the same files moved unchanged to its contract since (#603, v0.20.0),
+    # read from either place as check-official.py does.
+    scripts_reviewed = next((d for d in (ROOT / ".work/deckpilot" / SCRIPTS_REVIEWED,
+                                         deckpilot / "deckpilot.scripts")
+                             if (d / "manifest.json").is_file()), ROOT / ".work/deckpilot" / SCRIPTS_REVIEWED)
     for label, real, ours in [("official/projects is the pinned DeckPilot's 0.3.0 contract",
                                deckpilot / "deckpilot.projects", ROOT / "official" / PROJECTS),
                               ("official/scripts is the pinned DeckPilot's reviewed 0.1.0",
-                               ROOT / ".work/deckpilot" / SCRIPTS_REVIEWED, ROOT / "official" / SCRIPTS)]:
+                               scripts_reviewed, ROOT / "official" / SCRIPTS)]:
         files = shipped(real)
         if files and files == shipped(ours) and all(
                 (real / f).read_bytes() == (ours / f).read_bytes() for f in files):
@@ -1563,7 +1569,7 @@ if deckpilot.is_dir() and cli.is_file():
         else:
             failed += 1
             print(f"FAIL {label}: {files}")
-    record = json.loads((ROOT / ".work/deckpilot" / SCRIPTS_REVIEWED / "vendored-c.json").read_text())
+    record = json.loads((scripts_reviewed / "vendored-c.json").read_text())
     if record["rquickjs"]["crates"] == json.loads(VENDORED)["rquickjs"]["crates"]:
         passed += 1
         print("ok   official/Cargo.lock locks the C code the pinned DeckPilot reviewed for deckpilot.scripts 0.1.0")
