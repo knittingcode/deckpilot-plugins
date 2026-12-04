@@ -70,7 +70,7 @@ neither cargo nor the manifest schema does:
   manifest needs a plugin API the pinned DeckPilot does not have yet, with
   the new permission kinds of that API it may declare (deckpilot.scripts:
   1.14, `scripts`; deckpilot.git-providers: 1.14, `connections`;
-  deckpilot.calls: 1.16, `calls`;
+  deckpilot.calls: 1.16, `calls`; deckpilot.key-effects: 1.15, `keyEffects`;
   deckpilot.projects: 1.13, none). Its plugins.json entry must be `held`
   and carry `hostApi`, exactly its AHEAD_OF_PIN level, and only while the
   pinned DeckPilot lacks it: its plugin API is lower, or it does not bundle
@@ -188,6 +188,10 @@ AHEAD_OF_PIN = {
     # `layoutTemplates`), which the pinned packager refuses as a whole.
     "deckpilot.calls": {"api": "1.16", "kinds": ["calls"]},
     "deckpilot.git-providers": {"api": "1.14", "kinds": ["connections"]},
+    # Key effects (DeckPilot docs/key-effects.md): `keyEffects`, every
+    # publisher in DeckPilot's own rules, but new at 1.15, which the pinned
+    # packager does not know (it refuses the manifest as a whole).
+    "deckpilot.key-effects": {"api": "1.15", "kinds": ["keyEffects"]},
     # Released and privileged: the files DeckPilot has of its last release
     # are compared, and only the additions of 1.13 (AHEAD_ADDITIONS) may
     # differ. 1.13 is `repository.open` alone; Scripts moved to 1.14.

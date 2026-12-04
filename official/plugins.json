@@ -42,6 +42,13 @@
       "permissions": ["credentials", "network", "openUrl"]
     },
     {
+      "path": "key-effects",
+      "id": "deckpilot.key-effects",
+      "permissions": ["keyEffects"],
+      "held": "needs plugin API 1.15 (key effects: the `keyEffects` permission, `keyEffect.set` and `keyEffect.clear`) and DeckPilot bundling it: no DeckPilot provides 1.15 yet; its host side (DeckPilot's Key Effects initiative, P6), the pin moving to a DeckPilot that has it and bundling come first, then its release with the owner's authorization",
+      "hostApi": "1.15"
+    },
+    {
       "path": "notifications",
       "id": "deckpilot.notifications",
       "permissions": ["notifications"]

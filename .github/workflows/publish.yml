@@ -67,6 +67,7 @@ on:
       # Held ahead of the pin (tools/check-official.py AHEAD_OF_PIN).
       - "!deckpilot.calls--v*"
       - "!deckpilot.git-providers--v*"
+      - "!deckpilot.key-effects--v*"
   workflow_dispatch:
 
 permissions: {}

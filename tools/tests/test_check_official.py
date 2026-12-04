@@ -426,6 +426,7 @@ def rehold_scripts(root):
 
 GP = dict(pid="deckpilot.git-providers", path="git-providers", api="1.14", kinds=("connections",))
 CALLS = dict(pid="deckpilot.calls", path="calls", api="1.16", kinds=("calls",))
+KEY_EFFECTS = dict(pid="deckpilot.key-effects", path="key-effects", api="1.15", kinds=("keyEffects",))
 # The synthetic member under deckpilot.scripts is held ahead as at a pin of
 # plugin API 1.13 (before DeckPilot bundled it at 1.14): P13.
 P13 = ["--plugin-api", "1.13"]
@@ -459,6 +460,19 @@ case("a pin that reaches 1.16 but does not bundle it: still held", ahead_member(
      extra=["--plugin-api", "1.16"])
 case("a pin that reaches 1.16 and bundles it", ahead_member(**CALLS), False, "remove `hostApi`", extra=["--plugin-api", "1.16"],
      patch=bundles_calls)
+case("held ahead of the pin: deckpilot.key-effects at 1.15", ahead_member(**KEY_EFFECTS), True,
+     r"held: deckpilot\.key-effects")
+case("deckpilot.key-effects at another level", ahead_member(**dict(KEY_EFFECTS, host_api="1.16")), False,
+     "`hostApi` is only")
+case("a pin that reaches 1.15 but does not bundle it: still held", ahead_member(**KEY_EFFECTS), True,
+     r"held: deckpilot\.key-effects", extra=["--plugin-api", "1.15"])
+case("a pin that reaches 1.15 and bundles it", ahead_member(**KEY_EFFECTS), False, "remove `hostApi`",
+     extra=["--plugin-api", "1.15"], patch=lambda text: bundles_calls(text).replace(
+         '"deckpilot.calls", ', '"deckpilot.key-effects", ', 1))
+case("the keyEffects kind on any other plugin",
+     then(manifest(lambda m: m["permissions"].append({"kind": "keyEffects", "scope": "trigger", "justification": "x"})),
+          policy(lambda d: d["fixtures"][0]["permissions"].append("keyEffects"))), False,
+     r"declares \['keyEffects'\], kinds only their own plugin")
 # Once a pin bundles Git Providers, `hostApi` goes; its `connections` kind
 # (not mirrored in privileged_usages) still holds it, and released it is
 # refused without its own policy entry.

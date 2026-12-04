@@ -65,6 +65,7 @@ with a new version of every official plugin; the tooling pin
 | `deckpilot.workspace` | 0.1.1 (0.1.0) | `openUrl` (`fromParams`), `profile`, `resources` | released, exactly the reviewed policy |
 | `deckpilot.git-providers` | 0.1.0 (new) | `connections`, `dialogs`, `openUrl` (`connections`) | **held ahead of the pin** (`hostApi` 1.14): built and tested, never packaged or released |
 | `deckpilot.calls` | 0.1.0 (new) | `calls` (with `control`), `device` | **held ahead of the pin** (`hostApi` 1.16): built and tested, never packaged or released. Microsoft Teams is detection only ([its README](calls/README.md)) |
+| `deckpilot.key-effects` | 0.1.0 (new) | `keyEffects` (`layout`) | **held ahead of the pin** (`hostApi` 1.15): built and tested, never packaged or released ([its README](key-effects/README.md)) |
 
 The optional dependencies of Docker, Git and Workspace on
 `deckpilot.projects` (`>=0.1.0 <1.0.0`) are DeckPilot's, unchanged, and
@@ -172,7 +173,9 @@ not have yet: `deckpilot.scripts` needed 1.14 (released since the pin of
 `ca33f86f`) (the `scripts` permission; its constructs were 1.13 until
 DeckPilot gave 1.13 to `repository.open` alone, one level at a time),
 `deckpilot.git-providers` needs
-1.14 (the `connections` permission), `deckpilot.calls` needs 1.16 (the
+1.14 (the `connections` permission), `deckpilot.key-effects` needs 1.15 (the
+`keyEffects` permission, which every publisher may declare in DeckPilot's
+own rules but no pinned DeckPilot knows), `deckpilot.calls` needs 1.16 (the
 `calls` permission, with `contributes.callOverlay` and
 `contributes.layoutTemplates`) and `deckpilot.projects` 0.3.0 needs
 1.13 (`repository.open`, no new permission kind). `tools/check-official.py` fixes each

@@ -17,6 +17,7 @@ members = [
     "github",
     "gitlab",
     "jira",
+    "key-effects",
     "notifications",
     "projects",
     "scripts",
