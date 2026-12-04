@@ -159,6 +159,7 @@ held plugin is printed with its reason.
 
 import argparse
 import filecmp
+import functools
 import hashlib
 import json
 import re
@@ -972,97 +973,70 @@ REVIEWED = Path("crates/deckpilot-plugin-registry/publisher/reviewed")
 BUNDLED_RS = Path("crates/deckpilot-plugin-bundled/src/lib.rs")
 
 
-# Rust literals the scanner keeps whole: a raw string (`r"…"`, `r#"…"#` with
-# any number of `#`, `br…`), its opening only (the end is the same number of
-# `#` after a `"`), and a char or byte literal (`'x'`, `'\\''`, `'"'`,
-# `'\\u{..}'`). Any other `'` is a lifetime (or a label).
-RUST_RAW_OPEN = re.compile(r"b?r(#*)\"")
-RUST_CHAR = re.compile(r"""'(?:[^'\\\n\r\t]|\\(?:[nrt0\\'"]|x[0-7][0-9a-fA-F]|u\{[0-9a-fA-F]{1,6}\}))'""")
-
-
-def rust_without_comments(text, mask=False):
-    """`text` (Rust source) with its comments removed and its literals kept
-    whole (strings, raw strings, chars), or None when it cannot be read so
-    strictly: a nested or unterminated block comment, an unterminated
-    string or raw string. With `mask`, every literal is blanked instead
-    (spaces, its length kept), so the two results align offset for offset
-    and code is told from text inside a literal."""
-    out, i, n = [], 0, len(text)
-
-    def literal(seg):
-        out.append(" " * len(seg) if mask else seg)
-    while i < n:
-        identifier_before = i > 0 and (text[i - 1].isalnum() or text[i - 1] == "_")
-        raw = None if identifier_before else RUST_RAW_OPEN.match(text, i)
-        if text.startswith("//", i):
-            end = text.find("\n", i)
-            i = n if end < 0 else end
-        elif text.startswith("/*", i):
-            end = text.find("*/", i + 2)
-            if end < 0 or "/*" in text[i + 2:end]:
-                return None
-            out.append(" ")
-            i = end + 2
-        elif raw is not None:
-            close = '"' + raw.group(1)
-            end = text.find(close, raw.end())
-            if end < 0:
-                return None
-            literal(text[i:end + len(close)])
-            i = end + len(close)
-        elif text[i] == '"':
-            j = i + 1
-            while j < n and text[j] != '"':
-                j += 2 if text[j] == "\\" else 1
-            if j >= n:
-                return None
-            literal(text[i:j + 1])
-            i = j + 1
-        elif text[i] == "'" and (char := RUST_CHAR.match(text, i)) is not None:
-            literal(char.group(0))
-            i = char.end()
-        else:
-            out.append(text[i])
-            i += 1
-    return "".join(out)
-
-
-# The definition, in the text with every literal blanked (so no `]` of an
-# id can end its body early): its body up to `];`.
-AHEAD_OF_BUNDLE_DEFINITION_CODE = re.compile(r"\bpub const OFFICIAL_AHEAD_OF_BUNDLE: &\[&str\] = &\[([^\]]*)\];")
+# OFFICIAL_AHEAD_OF_BUNDLE is read line by line, in exactly the forms
+# rustfmt writes it, never lexed: a line naming it is a `//` comment line or
+# the one definition, on one line (`&["deckpilot.a", "deckpilot.b"];`, or
+# `&[];`) or opening a list (`&[`) whose lines up to `];` are each one
+# `"deckpilot.<name>",`, a blank line or a `//` comment line. No block
+# comment marker (`/*`, `*/`) may appear outside a `//` comment line: a
+# block comment could hide what the lines say.
+AHEAD_OF_BUNDLE_NAME = "OFFICIAL_AHEAD_OF_BUNDLE"
 AHEAD_OF_BUNDLE_ID = r'"deckpilot\.[a-z0-9]+(?:-[a-z0-9]+)*"'
-AHEAD_OF_BUNDLE_BODY = re.compile(rf"\s*(?:{AHEAD_OF_BUNDLE_ID}\s*(?:,\s*{AHEAD_OF_BUNDLE_ID}\s*)*,?\s*)?")
+AHEAD_OF_BUNDLE_HEAD = r"pub const OFFICIAL_AHEAD_OF_BUNDLE: &\[&str\] = &\["
+AHEAD_OF_BUNDLE_ONE_LINE = re.compile(rf"{AHEAD_OF_BUNDLE_HEAD}((?:{AHEAD_OF_BUNDLE_ID}(?:, {AHEAD_OF_BUNDLE_ID})*)?)\];")
+AHEAD_OF_BUNDLE_OPEN = re.compile(rf"{AHEAD_OF_BUNDLE_HEAD}")
+AHEAD_OF_BUNDLE_ENTRY = re.compile(rf"\s*({AHEAD_OF_BUNDLE_ID}),\s*")
+RUST_COMMENT_LINE = re.compile(r"\s*//.*")
 
 
+@functools.lru_cache(maxsize=None)
 def official_ahead_of_bundle(deckpilot):
     """DeckPilot's OFFICIAL_AHEAD_OF_BUNDLE at the pin (empty at a pin
     before it existed): read from the checkout, never mirrored here, so a
     plugin goes uncompared only while the pinned DeckPilot itself says it
-    has no bundled release of it. Read strictly, failing closed (empty, so
-    every plugin is compared): the raw text has exactly one `const` of that
-    name; comments removed, literals kept whole, but a nested or
-    unterminated one empties it; the name must occur exactly once, as its
-    one definition (a second one, say in a test module, empties it); and
-    its body holds only `"deckpilot.<name>"` entries, whitespace and commas
-    (anything else empties it)."""
+    has no bundled release of it. Read strictly, line by line, failing
+    closed: any line naming it that is neither a `//` comment line nor its
+    one definition, a second definition, a block comment marker anywhere
+    outside a `//` comment line, or a line of the list that is not one id,
+    blank or a comment gives the empty list (every plugin is then
+    compared with its contract), with a note saying why."""
     path = deckpilot / BUNDLED_RS
-    raw = path.read_text(encoding="utf-8") if path.is_file() else ""
-    # Belt and braces, before any scanning: the file names exactly one
-    # definition (a mention in a doc comment is no `const`).
-    if len(re.findall(r"\bconst\s+OFFICIAL_AHEAD_OF_BUNDLE\b", raw)) != 1:
+    if not path.is_file():
         return frozenset()
-    text, code = rust_without_comments(raw), rust_without_comments(raw, mask=True)
-    if not text or not code or len(re.findall(r"\bOFFICIAL_AHEAD_OF_BUNDLE\b", code)) != 1:
+    lines = path.read_text(encoding="utf-8").split("\n")
+
+    def unreadable(why):
+        print(f"note: {BUNDLED_RS}: {AHEAD_OF_BUNDLE_NAME} at the pin cannot be read strictly ({why}); "
+              "it is taken as empty, so every bundled plugin is compared with its contract", file=sys.stderr)
         return frozenset()
-    # The definition is code (found with every literal blanked); its body
-    # is then read from the same offsets with the literals kept.
-    m = AHEAD_OF_BUNDLE_DEFINITION_CODE.search(code)
-    if m is None:
+
+    code = [(n, line) for n, line in enumerate(lines) if not RUST_COMMENT_LINE.fullmatch(line)]
+    named = [n for n, line in code if AHEAD_OF_BUNDLE_NAME in line]
+    if not named:
         return frozenset()
-    body = text[m.start(1):m.end(1)]
-    if not AHEAD_OF_BUNDLE_BODY.fullmatch(body):
-        return frozenset()
-    return frozenset(re.findall(r'"([^"]+)"', body))
+    blocks = [n for n, line in code if "/*" in line or "*/" in line]
+    if blocks:
+        lines_at = ", ".join(str(n + 1) for n in blocks)
+        return unreadable(f"a block comment marker outside a // comment line, line(s) {lines_at}")
+    if len(named) > 1:
+        return unreadable(f"lines {', '.join(str(n + 1) for n in named)} name it outside a // comment line")
+    at = named[0]
+    one_line = AHEAD_OF_BUNDLE_ONE_LINE.fullmatch(lines[at])
+    if one_line is not None:
+        return frozenset(re.findall(r'"([^"]+)"', one_line.group(1)))
+    if not AHEAD_OF_BUNDLE_OPEN.fullmatch(lines[at]):
+        return unreadable(f"line {at + 1} is not its definition in rustfmt's form")
+    ids = []
+    for n in range(at + 1, len(lines)):
+        line = lines[n]
+        if line.strip() == "];":
+            return frozenset(ids)
+        entry = AHEAD_OF_BUNDLE_ENTRY.fullmatch(line)
+        if entry is not None:
+            ids.append(entry.group(1)[1:-1])
+        elif line.strip() and not RUST_COMMENT_LINE.fullmatch(line):
+            return unreadable(f"line {n + 1} is not one \"deckpilot.<name>\", entry, blank or a // comment")
+    return unreadable("its list has no closing ];")
 
 
 # The record of the third-party C code a reviewed version links

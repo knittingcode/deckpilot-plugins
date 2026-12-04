@@ -1087,82 +1087,75 @@ case("key-effects with a privileged usage: compared, and fails without its contr
      then(manifest(lambda m: m["permissions"].append({"kind": "resources", "justification": "x"}), KEY_EFFECTS_PATH),
           policy(lambda d: [e["permissions"].append("resources") for e in d["plugins"] if e["path"] == KEY_EFFECTS_PATH])),
      False, r"(?s)^(?!.*" + KE_FIRST + r").*" + NO_KE_CONTRACT, **NO_DP)
-# OFFICIAL_AHEAD_OF_BUNDLE is read without Rust comments: a commented-out
-# id is not on the list.
-case("an id commented out of OFFICIAL_AHEAD_OF_BUNDLE (//) is not on it", lambda r: None, False, NO_KE_CONTRACT,
+# OFFICIAL_AHEAD_OF_BUNDLE is read line by line in rustfmt's forms, failing
+# closed (the empty list: every plugin compared, with a note): a line naming
+# it is a `//` comment line or its one definition; the list's lines are ids,
+# blank or `//` comment lines; no block comment marker outside `//` lines.
+KE_LINE = 'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];\n'
+STRICT_NOTE = r"cannot be read strictly"
+
+
+def empty_list(name, text, why=STRICT_NOTE):
+    case(name, lambda r: None, False, r"(?s)(?=.*" + NO_KE_CONTRACT + r")(?=.*" + why + r")",
+         deckpilot=ahead_of_bundle_rs(text))
+
+
+def read_list(name, text, *more):
+    case(name, lambda r: None, True,
+         r"(?s)(?=.*" + KE_FIRST + r")" + "".join(r"(?=.*official/" + m + ": official ahead)" for m in more)
+         + r"(?!.*cannot be read strictly)", deckpilot=ahead_of_bundle_rs(text))
+
+
+read_list("the definition on one line, as at DeckPilot 6d04fdd1, with a doc-comment mention",
+          "/// ([`OFFICIAL_AHEAD_OF_BUNDLE`]).\n" + KE_LINE)
+read_list("a list of two ids over lines, with a blank and a comment line",
+          'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n    "deckpilot.key-effects",\n\n'
+          '    // Key Effects 0.1.0\n    "deckpilot.other-plugin",\n];\n')
+read_list("two ids on one line", 'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects", '
+          '"deckpilot.other-plugin"];\n')
+read_list("literals elsewhere in the file do not matter",
+          "const Q: char = '\"';\nconst R: &str = r##\"a \"# \" raw\"##;\nfn f<'a>(x: &'a str) -> &'a str { x }\n"
+          + KE_LINE + "const Z: char = '\"';\n")
+case("an id commented out of the list is not on it", lambda r: None, False, NO_KE_CONTRACT,
      deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n'
                                   '    // "deckpilot.key-effects",\n];\n'))
-case("an id commented out of OFFICIAL_AHEAD_OF_BUNDLE (/* */) is not on it", lambda r: None, False, NO_KE_CONTRACT,
-     deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[/* "deckpilot.key-effects" */];\n'))
-# A commented-out definition still counts in the raw text (exactly one
-# `const OFFICIAL_AHEAD_OF_BUNDLE`, before any scanning): empty.
-case("a commented-out definition besides the real one gives the empty list", lambda r: None, False, NO_KE_CONTRACT,
-     deckpilot=ahead_of_bundle_rs('// pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[];\n'
-                                  '/* pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[]; */\n'
-                                  'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n'
-                                  '    "deckpilot.key-effects", // Key Effects 0.1.0\n];\n'))
-# Read strictly, failing closed: anything but exactly one definition whose
-# body holds only "deckpilot.<name>" entries, whitespace and commas, with
-# no nested or unterminated comment, is an empty list (every plugin compared).
-case("OFFICIAL_AHEAD_OF_BUNDLE after nested block comments is not read", lambda r: None, False, NO_KE_CONTRACT,
-     deckpilot=ahead_of_bundle_rs('/* outer /* inner */ still a comment */\npub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];\n'))
-case("OFFICIAL_AHEAD_OF_BUNDLE inside a nested block comment is not read", lambda r: None, False, NO_KE_CONTRACT,
-     deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[/* a /* b */ */ "deckpilot.key-effects"];\n'))
-case("an unterminated block comment empties OFFICIAL_AHEAD_OF_BUNDLE", lambda r: None, False, NO_KE_CONTRACT,
-     deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];\n/* never closed\n'))
-case("a same-named constant in a test module empties OFFICIAL_AHEAD_OF_BUNDLE", lambda r: None, False, NO_KE_CONTRACT,
-     deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];\n#[cfg(test)]\nmod tests {\n    '
-                                  'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];\n}\n'))
-case("a second definition empties OFFICIAL_AHEAD_OF_BUNDLE", lambda r: None, False, NO_KE_CONTRACT,
-     deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];\nconst OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[];\n'))
-case("an unexpected token in OFFICIAL_AHEAD_OF_BUNDLE empties it", lambda r: None, False, NO_KE_CONTRACT,
-     deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects", OTHER_IDS];\n'))
-case("an entry that is not a deckpilot.<name> id empties OFFICIAL_AHEAD_OF_BUNDLE", lambda r: None, False,
-     NO_KE_CONTRACT,
-     deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects", "other.x"];\n'))
-case("two ids, whitespace, a trailing comma and a mention in a doc comment are read", lambda r: None, True, KE_FIRST,
-     deckpilot=ahead_of_bundle_rs('/// The ids ([`OFFICIAL_AHEAD_OF_BUNDLE`]).\n'
-                                  'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n'
-                                  '    "deckpilot.key-effects",\n    "deckpilot.other-plugin",\n];\n'
-                                  'const URL: &str = "https://example.com/*not a comment*/";\n'))
-# Rust literals are kept whole: raw strings (any number of `#`, `br`) and
-# char literals ('"', '\'', '\u{..}'), any other `'` a lifetime. The review's
-# file (of 1a2c534): a char '"' and a raw string that the scanner then read
-# as code made it return deckpilot.docker. Two definitions in the raw text:
-# empty.
+empty_list("an id in a block comment of the list", 'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[/* "deckpilot.key-effects" */];\n')
+empty_list("a commented-out definition (block) besides the real one",
+           '// pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[];\n/* pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[]; */\n'
+           + KE_LINE)
+empty_list("nested block comments before the definition", "/* outer /* inner */ still a comment */\n" + KE_LINE)
+empty_list("nested block comments in the definition",
+           'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[/* a /* b */ */ "deckpilot.key-effects"];\n')
+empty_list("an unterminated block comment", KE_LINE + "/* never closed\n")
+empty_list("a same-named constant in a test module", KE_LINE + "#[cfg(test)]\nmod tests {\n    " + KE_LINE + "}\n")
+empty_list("a second definition", KE_LINE + "const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[];\n")
+empty_list("an unexpected token in the list",
+           'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects", OTHER_IDS];\n')
+empty_list("an unexpected line in the list",
+           'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n    "deckpilot.key-effects",\n    OTHER_IDS,\n];\n')
+empty_list("an entry that is not a deckpilot.<name> id",
+           'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects", "other.x"];\n')
+empty_list("a list without its closing line",
+           'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n    "deckpilot.key-effects",\n')
+empty_list("a definition not in rustfmt's form", 'pub const OFFICIAL_AHEAD_OF_BUNDLE:&[&str]=&["deckpilot.key-effects"];\n')
+# The reviews' files: a valid Rust file whose literals fooled a lexer into
+# returning deckpilot.docker (1a2c534: a char '"' and a raw string; efad591:
+# a raw C string cr#"…"# or b'\xFF', with `pub const/**/OFFICIAL_…`).
 REVIEW_1A2C534_RS = (
     "const Q: char = '\"';\n"
     "const S1: &str = \"/*\";\n"
     "pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\"deckpilot.key-effects\"];\n"
     "const S2: &str = r#\"*/ pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\"deckpilot.docker\"];\"#;\n"
     "const Z: char = '\"';\n")
-case("the review's file of 1a2c534 (a char '\"', a raw string) gives the empty list", lambda r: None, False,
-     NO_KE_CONTRACT, deckpilot=ahead_of_bundle_rs(REVIEW_1A2C534_RS))
-# The same trick past the `const` count (no `const` in the raw string): the
-# scanner alone keeps the raw string a literal and reads the real list.
-case("a raw string mimicking the list past the const count: the real list is read", lambda r: None, True,
-     r"(?s)(?=.*" + KE_FIRST + r")(?!.*official/docker: official ahead)",
-     deckpilot=ahead_of_bundle_rs(REVIEW_1A2C534_RS.replace("r#\"*/ pub const ", "r#\"*/ pub ")))
-case("a definition only inside a raw string gives the empty list", lambda r: None, False, NO_KE_CONTRACT,
-     deckpilot=ahead_of_bundle_rs('const S: &str = r##"pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = '
-                                  '&["deckpilot.key-effects"];"##;\n'))
-case("raw strings, byte strings, char literals and lifetimes around the list: it is read", lambda r: None, True,
-     KE_FIRST,
-     deckpilot=ahead_of_bundle_rs(
-         "const Q: char = '\"';\n"
-         "const A: char = '\\'';\n"
-         "const U: char = '\\u{1F600}';\n"
-         "const B: u8 = b'/';\n"
-         "fn first<'a>(x: &'a str) -> &'a str { 'outer: loop { break 'outer x; } }\n"
-         "const R: &str = r##\"a \"# /* \" still raw\"##;\n"
-         "const BR: &[u8] = br\"/*\";\n"
-         "const S: &str = \"a \\\" /* \";\n"
-         "pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\"deckpilot.key-effects\"];\n"
-         "const Z: char = '\"';\n"
-         "const RAW: &str = r\"*/ // \";\n"))
-case("an unterminated raw string gives the empty list", lambda r: None, False, NO_KE_CONTRACT,
-     deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];\n'
-                                  'const R: &str = r#"never closed";\n'))
+REVIEW_EFAD591_TAIL = (
+    "pub const/**/OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\"deckpilot.key-effects\"];\n"
+    "const S: &str = r#\" pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\"deckpilot.docker\"]; \"#;\n"
+    "const Z: char = '\"';\n")
+empty_list("the review's file of 1a2c534 (a char '\"', a raw string)", REVIEW_1A2C534_RS)
+empty_list("the review's file of efad591 (a raw C string)", 'const C1: &core::ffi::CStr = cr#"q"q"#;\n' + REVIEW_EFAD591_TAIL)
+empty_list("the review's file of efad591 (b'\\xFF')", "const T: (u8, char) = (b'\\xFF','\"');\n" + REVIEW_EFAD591_TAIL)
+empty_list("a definition only inside a raw string",
+           'const S: &str = r##"pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];"##;\n')
 case("key-effects 0.1.0 released: a privileged kind still needs its entry",
      then(manifest(lambda m: m["permissions"].append({"kind": "resources", "justification": "x"}), KEY_EFFECTS_PATH),
           policy(lambda d: [e["permissions"].append("resources") for e in d["plugins"] if e["path"] == KEY_EFFECTS_PATH])),
@@ -1764,6 +1757,18 @@ if deckpilot.is_dir() and cli.is_file():
     else:
         failed += 1
         print(f"FAIL the pinned vendored-c.json names {record['rquickjs']['crates']}")
+    # The pin's own OFFICIAL_AHEAD_OF_BUNDLE, if it defines one, is read
+    # strictly (DeckPilot 6d04fdd1 and v0.22.0: {deckpilot.key-effects}).
+    bundled_rs = ROOT / ".work/deckpilot" / RULES.BUNDLED_RS
+    defines = any(line.startswith("pub const OFFICIAL_AHEAD_OF_BUNDLE")
+                  for line in bundled_rs.read_text().split("\n")) if bundled_rs.is_file() else False
+    read = RULES.official_ahead_of_bundle(ROOT / ".work/deckpilot")
+    if bool(read) == defines and read <= RULES.BUNDLED_PLUGIN_IDS:
+        passed += 1
+        print(f"ok   the pin's OFFICIAL_AHEAD_OF_BUNDLE is read strictly: {sorted(read)}")
+    else:
+        failed += 1
+        print(f"FAIL the pin's OFFICIAL_AHEAD_OF_BUNDLE: defined {defines}, read {sorted(read)}")
     # UNPRIVILEGED_AHEAD_KINDS never names a kind the pinned DeckPilot
     # treats as privileged (PermissionKind::is_first_party_only).
     model = (ROOT / ".work/deckpilot/crates/deckpilot-plugin-manifest/src/model.rs").read_text()
