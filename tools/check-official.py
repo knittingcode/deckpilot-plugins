@@ -972,19 +972,58 @@ REVIEWED = Path("crates/deckpilot-plugin-registry/publisher/reviewed")
 BUNDLED_RS = Path("crates/deckpilot-plugin-bundled/src/lib.rs")
 
 
+def rust_without_comments(text):
+    """`text` (Rust source) with its comments removed and its string
+    literals kept, or None when it cannot be read so strictly: a nested or
+    unterminated block comment, an unterminated string."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text.startswith("//", i):
+            end = text.find("\n", i)
+            i = n if end < 0 else end
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            if end < 0 or "/*" in text[i + 2:end]:
+                return None
+            out.append(" ")
+            i = end + 2
+        elif text[i] == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            if j >= n:
+                return None
+            out.append(text[i:j + 1])
+            i = j + 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+AHEAD_OF_BUNDLE_DEFINITION = re.compile(r"\bpub const OFFICIAL_AHEAD_OF_BUNDLE: &\[&str\] = &\[(.*?)\];", re.S)
+AHEAD_OF_BUNDLE_ID = r'"deckpilot\.[a-z0-9]+(?:-[a-z0-9]+)*"'
+AHEAD_OF_BUNDLE_BODY = re.compile(rf"\s*(?:{AHEAD_OF_BUNDLE_ID}\s*(?:,\s*{AHEAD_OF_BUNDLE_ID}\s*)*,?\s*)?")
+
+
 def official_ahead_of_bundle(deckpilot):
     """DeckPilot's OFFICIAL_AHEAD_OF_BUNDLE at the pin (empty at a pin
     before it existed): read from the checkout, never mirrored here, so a
     plugin goes uncompared only while the pinned DeckPilot itself says it
-    has no bundled release of it."""
+    has no bundled release of it. Read strictly, failing closed (empty, so
+    every plugin is compared): comments removed, but a nested or
+    unterminated one empties it; the name must occur exactly once, as its
+    one definition (a second one, say in a test module, empties it); and
+    its body holds only `"deckpilot.<name>"` entries, whitespace and commas
+    (anything else empties it)."""
     path = deckpilot / BUNDLED_RS
-    text = path.read_text(encoding="utf-8") if path.is_file() else ""
-    # Rust comments name no id: `/* ... */` blocks, then `//` to the end of
-    # the line (no string in that file holds either).
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    text = re.sub(r"//[^\n]*", "", text)
-    m = re.search(r"pub const OFFICIAL_AHEAD_OF_BUNDLE: &\[&str\] = &\[(.*?)\];", text, re.S)
-    return frozenset(re.findall(r'"([^"]+)"', m.group(1))) if m else frozenset()
+    text = rust_without_comments(path.read_text(encoding="utf-8")) if path.is_file() else ""
+    if not text or len(re.findall(r"\bOFFICIAL_AHEAD_OF_BUNDLE\b", text)) != 1:
+        return frozenset()
+    m = AHEAD_OF_BUNDLE_DEFINITION.search(text)
+    if m is None or not AHEAD_OF_BUNDLE_BODY.fullmatch(m.group(1)):
+        return frozenset()
+    return frozenset(re.findall(r'"([^"]+)"', m.group(1)))
 
 
 # The record of the third-party C code a reviewed version links

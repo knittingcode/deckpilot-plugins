@@ -1099,6 +1099,30 @@ case("a commented list before the real one: only the real one counts", lambda r:
                                   '/* pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[]; */\n'
                                   'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n'
                                   '    "deckpilot.key-effects", // Key Effects 0.1.0\n];\n'))
+# Read strictly, failing closed: anything but exactly one definition whose
+# body holds only "deckpilot.<name>" entries, whitespace and commas, with
+# no nested or unterminated comment, is an empty list (every plugin compared).
+case("OFFICIAL_AHEAD_OF_BUNDLE after nested block comments is not read", lambda r: None, False, NO_KE_CONTRACT,
+     deckpilot=ahead_of_bundle_rs('/* outer /* inner */ still a comment */\npub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];\n'))
+case("OFFICIAL_AHEAD_OF_BUNDLE inside a nested block comment is not read", lambda r: None, False, NO_KE_CONTRACT,
+     deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[/* a /* b */ */ "deckpilot.key-effects"];\n'))
+case("an unterminated block comment empties OFFICIAL_AHEAD_OF_BUNDLE", lambda r: None, False, NO_KE_CONTRACT,
+     deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];\n/* never closed\n'))
+case("a same-named constant in a test module empties OFFICIAL_AHEAD_OF_BUNDLE", lambda r: None, False, NO_KE_CONTRACT,
+     deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];\n#[cfg(test)]\nmod tests {\n    '
+                                  'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];\n}\n'))
+case("a second definition empties OFFICIAL_AHEAD_OF_BUNDLE", lambda r: None, False, NO_KE_CONTRACT,
+     deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];\nconst OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[];\n'))
+case("an unexpected token in OFFICIAL_AHEAD_OF_BUNDLE empties it", lambda r: None, False, NO_KE_CONTRACT,
+     deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects", OTHER_IDS];\n'))
+case("an entry that is not a deckpilot.<name> id empties OFFICIAL_AHEAD_OF_BUNDLE", lambda r: None, False,
+     NO_KE_CONTRACT,
+     deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects", "other.x"];\n'))
+case("two ids, whitespace, a trailing comma and a mention in a doc comment are read", lambda r: None, True, KE_FIRST,
+     deckpilot=ahead_of_bundle_rs('/// The ids ([`OFFICIAL_AHEAD_OF_BUNDLE`]).\n'
+                                  'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n'
+                                  '    "deckpilot.key-effects",\n    "deckpilot.other-plugin",\n];\n'
+                                  'const URL: &str = "https://example.com/*not a comment*/";\n'))
 case("key-effects 0.1.0 released: a privileged kind still needs its entry",
      then(manifest(lambda m: m["permissions"].append({"kind": "resources", "justification": "x"}), KEY_EFFECTS_PATH),
           policy(lambda d: [e["permissions"].append("resources") for e in d["plugins"] if e["path"] == KEY_EFFECTS_PATH])),
