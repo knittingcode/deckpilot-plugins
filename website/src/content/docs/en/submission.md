@@ -19,7 +19,7 @@ Plugins are submitted to the registry repository, [knittingcode/deckpilot-plugin
 
 A plugin id is `<namespace>.<name>`. The namespace is yours once your publisher record is merged, and it is bound to your numeric GitHub user id.
 
-Some publisher ids are reserved and cannot be a namespace: `deckpilot` (DeckPilot's own first-party plugins), `knittingcode`, generic names (`core`, `system`, `plugin`, `plugins`, `builtin`, `dev`, `local`, `test`, `user`) and the ids of the built-in modules (`general`, `projects`, `git`, `docker`, `http`, `notifications`, `github`, `gitlab`, `jira`, `workspace`, `work-session`). The registry's checks refuse them, and DeckPilot refuses manifests that use them.
+Some publisher ids are reserved and cannot be a namespace: `deckpilot` (DeckPilot's own first-party plugins), `knittingcode`, generic names (`core`, `system`, `plugin`, `plugins`, `builtin`, `dev`, `local`, `test`, `user`) and the ids of the built-in modules (`general`, `deck`, `projects`, `git`, `docker`, `http`, `key-effects`, `notifications`, `github`, `gitlab`, `jira`, `workspace`, `work-session`, `terminal`). The registry's checks refuse them, and DeckPilot refuses manifests that use them.
 
 ## Submitting a new plugin
 

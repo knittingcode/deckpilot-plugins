@@ -38,7 +38,7 @@ PUBLISHER = "deckpilot"
 # releases (tools/official-entry.py promote).
 BUNDLED_PLUGIN_IDS = frozenset({
     "deckpilot.docker", "deckpilot.git", "deckpilot.github", "deckpilot.gitlab", "deckpilot.jira",
-    "deckpilot.notifications", "deckpilot.projects", "deckpilot.scripts", "deckpilot.workflows",
+    "deckpilot.key-effects", "deckpilot.notifications", "deckpilot.projects", "deckpilot.scripts", "deckpilot.workflows",
     "deckpilot.workspace",
 })
 

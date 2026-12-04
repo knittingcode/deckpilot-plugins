@@ -151,9 +151,10 @@ def contracts_of(official, dp):
     plugin's release files but the module, as the pinned DeckPilot keeps
     them for the release it bundles."""
     for e in POLICY["plugins"]:
-        if ("hostApi" in e and e["path"] != PROJECTS) or e["path"] == SCRIPTS:
+        if ("hostApi" in e and e["path"] != PROJECTS) or e["path"] in (SCRIPTS, KEY_EFFECTS_PATH):
             # Scripts: DeckPilot has its reviewed files (below), no contract
-            # until bundled.json carries its release.
+            # until bundled.json carries its release. Key Effects: neither,
+            # official ahead of its bundled release (below).
             continue
         src, dst = Path(official) / e["path"], dp / "plugins/first-party/contracts" / e["id"]
         dst.mkdir(parents=True)
@@ -177,6 +178,14 @@ def contracts_of(official, dp):
         shutil.copytree(src / sub, dst / sub)
     # Its reviewed C code (the crates official/Cargo.lock locks, as at the pin).
     (dst / "vendored-c.json").write_text(VENDORED)
+    # deckpilot.key-effects: bundled id, official before bundled.json lists
+    # it (DeckPilot's OFFICIAL_AHEAD_OF_BUNDLE, #656), as at the pin.
+    bundled_rs = dp / "crates/deckpilot-plugin-bundled/src/lib.rs"
+    bundled_rs.parent.mkdir(parents=True)
+    bundled_rs.write_text(AHEAD_OF_BUNDLE_RS)
+
+
+AHEAD_OF_BUNDLE_RS = 'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];\n'
 
 
 # What the pin's vendored-c.json names: the rquickjs crates official/Cargo.lock
@@ -188,6 +197,22 @@ VENDORED = json.dumps({"rquickjs": {"version": "0.15.0", "crates": {
 
 REVIEWED_DIR = Path("crates/deckpilot-plugin-registry/publisher/reviewed")
 SCRIPTS = "scripts"
+KEY_EFFECTS_PATH = "key-effects"
+KEY_EFFECTS_REASON = "held again by tools/tests/test_check_official.py (a pin before plugin API 1.15)"
+
+
+def rehold_key_effects(root):
+    """The copy holds Key Effects ahead of the pin again, as at any pin
+    before plugin API 1.15 (case does it for those pins)."""
+    policy(lambda d: [e.update(held=KEY_EFFECTS_REASON, hostApi="1.15") for e in d["plugins"]
+                      if e["path"] == KEY_EFFECTS_PATH])(root)
+
+
+def pin_api(extra):
+    """The plugin API of the pin a case runs against: the last
+    --plugin-api of `extra`, else the committed pin's."""
+    apis = [extra[i + 1] for i, a in enumerate(extra[:-1]) if a == "--plugin-api"]
+    return tuple(int(x) for x in (apis[-1] if apis else ENV["DECKPILOT_PLUGIN_API"]).split("."))
 SCRIPTS_REVIEWED = REVIEWED_DIR / "deckpilot.scripts-0.1.0"
 
 
@@ -222,6 +247,10 @@ def case(name, change, want_ok, message="", extra=(), deckpilot=None, patch=None
             dp = deckpilot_of(tmp)
             deckpilot(dp)
             extra = (*extra, "--deckpilot", str(dp))
+        # The committed deckpilot.key-effects needs plugin API 1.15: below
+        # it, the copy holds it ahead again, as such a pin would.
+        if pin_api(extra) < (1, 15):
+            rehold_key_effects(root)
         change(root)
         script = CHECK
         if patch is not None:
@@ -461,14 +490,13 @@ case("a pin that reaches 1.16 but does not bundle it: still held", ahead_member(
 case("a pin that reaches 1.16 and bundles it", ahead_member(**CALLS), False, "remove `hostApi`", extra=["--plugin-api", "1.16"],
      patch=bundles_calls)
 case("held ahead of the pin: deckpilot.key-effects at 1.15", ahead_member(**KEY_EFFECTS), True,
-     r"held: deckpilot\.key-effects")
+     r"held: deckpilot\.key-effects", extra=["--plugin-api", "1.14"])
 case("deckpilot.key-effects at another level", ahead_member(**dict(KEY_EFFECTS, host_api="1.16")), False,
      "`hostApi` is only")
 case("a pin that reaches 1.15 but does not bundle it: still held", ahead_member(**KEY_EFFECTS), True,
-     r"held: deckpilot\.key-effects", extra=["--plugin-api", "1.15"])
+     r"held: deckpilot\.key-effects", extra=["--plugin-api", "1.15"], patch=unbundled("deckpilot.key-effects"))
 case("a pin that reaches 1.15 and bundles it", ahead_member(**KEY_EFFECTS), False, "remove `hostApi`",
-     extra=["--plugin-api", "1.15"], patch=lambda text: bundles_calls(text).replace(
-         '"deckpilot.calls", ', '"deckpilot.key-effects", ', 1))
+     extra=["--plugin-api", "1.15"])
 case("the keyEffects kind on any other plugin",
      then(manifest(lambda m: m["permissions"].append({"kind": "keyEffects", "scope": "trigger", "justification": "x"})),
           policy(lambda d: d["fixtures"][0]["permissions"].append("keyEffects"))), False,
@@ -996,6 +1024,52 @@ case("projects 0.3.0 released: a pin below 1.13 refuses it", lambda r: None, Fal
      extra=["--plugin-api", "1.12"])
 
 
+# deckpilot.key-effects 0.1.0 (the committed state): released, unprivileged.
+# The pin (DeckPilot 0.22.0, plugin API 1.15) names it in BUNDLED_PLUGIN_IDS
+# and in OFFICIAL_AHEAD_OF_BUNDLE (#656): official before its bundled.json
+# lists it, so DeckPilot has neither its contract nor reviewed files, and
+# its `keyEffects` kind needs no privileged-policy entry.
+KE_FIRST = r"official/key-effects: official ahead of its bundled release"
+
+
+def bundled_key_effects_contract(dp):
+    """DeckPilot bundles it (as from 0.22.1): its contract, the source."""
+    src, dst = ROOT / "official" / KEY_EFFECTS_PATH, dp / "plugins/first-party/contracts/deckpilot.key-effects"
+    dst.mkdir(parents=True)
+    for name in ("manifest.json", "LICENSE"):
+        shutil.copy(src / name, dst / name)
+    for sub in ("assets", "locales"):
+        shutil.copytree(src / sub, dst / sub)
+
+
+case("key-effects 0.1.0 released: its first release, nothing at the pin to compare with", lambda r: None, True,
+     r"(?s)(?=.*" + KE_FIRST + r")(?!.*held: deckpilot\.key-effects).*member\(s\) checked",
+     extra=["--release", "deckpilot.key-effects"], **NO_DP)
+case("key-effects 0.1.0 released: --list marks it a plugin", lambda r: None, True,
+     r"(?m)^key-effects deckpilot\.key-effects 0\.1\.0 deckpilot-key-effects plugin$", extra=["--list"])
+case("key-effects 0.1.0 released: --ahead no longer lists it", lambda r: None, True,
+     r"^(?![\s\S]*deckpilot\.key-effects)[\s\S]*deckpilot\.git-providers 1\.14", extra=["--ahead"])
+case("key-effects 0.1.0 released: a pin below 1.15 refuses it",
+     lambda r: policy(lambda d: [(e.pop("held"), e.pop("hostApi")) for e in d["plugins"] if e["path"] == KEY_EFFECTS_PATH])(r),
+     False, r"official/key-effects: engines\.pluginApi \^1\.15 is not satisfied", extra=["--plugin-api", "1.14"])
+case("key-effects 0.1.0 released: a pin that neither names it ahead of its bundle nor has its contract",
+     lambda r: None, False, r"no contract plugins/first-party/contracts/deckpilot\.key-effects/manifest\.json",
+     deckpilot=lambda dp: (dp / "crates/deckpilot-plugin-bundled/src/lib.rs").write_text(""))
+case("key-effects 0.1.0 released: a pin that does not bundle it", lambda r: None, False,
+     r"deckpilot\.key-effects is not a plugin DeckPilot bundles", patch=unbundled("deckpilot.key-effects"))
+case("key-effects 0.1.0 released: once DeckPilot bundles it, its contract is compared", lambda r: None, True,
+     r"^(?![\s\S]*" + KE_FIRST + r")[\s\S]*member\(s\) checked", deckpilot=bundled_key_effects_contract)
+case("key-effects 0.1.0 released: a manifest other than its contract",
+     manifest(lambda m: m.update(keywords=["other"]), KEY_EFFECTS_PATH), False,
+     r"official/key-effects/manifest\.json: `keywords` differs from DeckPilot's", deckpilot=bundled_key_effects_contract)
+case("key-effects 0.1.0 released: keyEffects needs no privileged-policy entry", lambda r: None, True,
+     r"^(?![\s\S]*does not admit it)[\s\S]*member\(s\) checked", extra=["--release", "deckpilot.key-effects"])
+case("key-effects 0.1.0 released: a privileged kind still needs its entry",
+     then(manifest(lambda m: m["permissions"].append({"kind": "resources", "justification": "x"}), KEY_EFFECTS_PATH),
+          policy(lambda d: [e["permissions"].append("resources") for e in d["plugins"] if e["path"] == KEY_EFFECTS_PATH])),
+     False, r"official/key-effects: .*does not admit it")
+
+
 # deckpilot.scripts 0.1.0 (the committed state): released. The pin
 # (DeckPilot ca33f86f, plugin API 1.14) bundles it (BUNDLED_PLUGIN_IDS) and
 # keeps the files its privileged policy reviewed
@@ -1016,7 +1090,8 @@ case("scripts 0.1.0 released: --ahead no longer lists it", lambda r: None, True,
 case("scripts 0.1.0 released: a pin below 1.14 refuses it", lambda r: None, False,
      r"official/scripts: engines\.pluginApi \^1\.14 is not satisfied", extra=["--plugin-api", "1.13"])
 case("scripts 0.1.0 released: held again at a pin that has 1.14 and bundles it", rehold_scripts, False,
-     r"official/scripts: the pinned DeckPilot's plugin API 1\.14 has 1\.14 and it bundles the plugin; remove `hostApi`")
+     r"official/scripts: the pinned DeckPilot's plugin API 1\.14 has 1\.14 and it bundles the plugin; remove `hostApi`",
+     extra=["--plugin-api", "1.14"])
 case("scripts 0.1.0 held again: --release refuses it", rehold_scripts, False, "not a released official plugin",
      extra=[*P13, "--release", "deckpilot.scripts"])
 case("scripts 0.1.0 released: a locale text other than the reviewed one",

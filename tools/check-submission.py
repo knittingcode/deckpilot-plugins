@@ -101,14 +101,15 @@ RESERVED_PUBLISHERS = frozenset({
     "deckpilot", "knittingcode", "core", "system", "plugin", "plugins", "builtin",
     "dev", "local", "test", "user",
     # Built-in modules.
-    "general", "projects", "git", "docker", "http", "notifications", "github",
-    "gitlab", "jira", "workspace", "work-session",
+    "general", "deck", "projects", "git", "docker", "http", "key-effects",
+    "notifications", "github", "gitlab", "jira", "workspace", "work-session",
+    "terminal",
 })
 # DeckPilot's BUNDLED_PLUGIN_IDS (crates/deckpilot-plugin-bundled/src/lib.rs
 # at the pinned commit): the agent refuses them from any registry.
 BUNDLED_PLUGIN_IDS = frozenset({
     "deckpilot.docker", "deckpilot.git", "deckpilot.github", "deckpilot.gitlab", "deckpilot.jira",
-    "deckpilot.notifications", "deckpilot.projects", "deckpilot.scripts", "deckpilot.workflows",
+    "deckpilot.key-effects", "deckpilot.notifications", "deckpilot.projects", "deckpilot.scripts", "deckpilot.workflows",
     "deckpilot.workspace",
 })
 # The official plugins the signed index may serve (no plugin API 1.9

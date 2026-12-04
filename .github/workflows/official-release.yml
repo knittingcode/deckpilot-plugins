@@ -59,6 +59,7 @@ on:
       - "deckpilot.github--v*"
       - "deckpilot.gitlab--v*"
       - "deckpilot.jira--v*"
+      - "deckpilot.key-effects--v*"
       - "deckpilot.notifications--v*"
       - "deckpilot.projects--v*"
       - "deckpilot.scripts--v*"

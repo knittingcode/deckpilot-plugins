@@ -59,6 +59,7 @@ on:
       - "!deckpilot.github--v*"
       - "!deckpilot.gitlab--v*"
       - "!deckpilot.jira--v*"
+      - "!deckpilot.key-effects--v*"
       - "!deckpilot.notifications--v*"
       - "!deckpilot.projects--v*"
       - "!deckpilot.scripts--v*"
@@ -67,7 +68,6 @@ on:
       # Held ahead of the pin (tools/check-official.py AHEAD_OF_PIN).
       - "!deckpilot.calls--v*"
       - "!deckpilot.git-providers--v*"
-      - "!deckpilot.key-effects--v*"
   workflow_dispatch:
 
 permissions: {}

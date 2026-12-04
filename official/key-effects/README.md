@@ -1,11 +1,10 @@
 # Key Effects (`deckpilot.key-effects`)
 
-> **Held ahead of the pin.** This plugin needs plugin API 1.15 (the
-> `keyEffects` permission, `keyEffect.set` and `keyEffect.clear`), which no
-> released DeckPilot provides yet. `plugins.json` holds it with
-> `hostApi: "1.15"`, so it is built and tested here but never packaged,
-> signed or released. Its release needs a DeckPilot whose agent provides
-> 1.15 and bundles the plugin, and the owner's authorization.
+> **Needs DeckPilot 0.22.0 or later.** This plugin needs plugin API 1.15
+> (the `keyEffects` permission, `keyEffect.set` and `keyEffect.clear`),
+> which DeckPilot provides from 0.22.0. It is released here as an official
+> plugin, signed by the DeckPilot publisher keys, for DeckPilot to bundle;
+> it has no Marketplace entry.
 
 Shows on a Stream Deck key how something is going: a yellow pulsing border
 while it runs, five quick green flashes when it succeeded, red ones when it

@@ -137,6 +137,14 @@ neither cargo nor the manifest schema does:
   contract until its bundled.json carries the release) and admitted exactly
   as its entry reviews it. deckpilot.git-providers stays held ahead at that
   pin: it has plugin API 1.14 but DeckPilot does not bundle it.
+  deckpilot.key-effects 0.1.0 is the first unprivileged plugin released
+  this way: the pin of DeckPilot 0.22.0 has plugin API 1.15 and names it in
+  BUNDLED_PLUGIN_IDS and in OFFICIAL_AHEAD_OF_BUNDLE (knittingcode/deckpilot
+  #656): official before its bundled.json lists it. DeckPilot keeps neither
+  a contract nor reviewed files of it (no policy entry: `keyEffects` is a
+  kind every publisher may declare, UNPRIVILEGED_AHEAD_KINDS), so its first
+  release is compared with nothing; once DeckPilot bundles it the id leaves
+  that list, its contract exists and is compared as for any other plugin.
 
 --list prints `<path> <id> <version> <package> <kind>` per member, kind
 `plugin`, `held` (a plugin marked held) or `fixture`. Without --list, each
@@ -160,7 +168,7 @@ PUBLISHER = "deckpilot"
 # DeckPilot's BUNDLED_PLUGIN_IDS (crates/deckpilot-plugin-bundled/src/lib.rs).
 BUNDLED_PLUGIN_IDS = frozenset({
     "deckpilot.docker", "deckpilot.git", "deckpilot.github", "deckpilot.gitlab", "deckpilot.jira",
-    "deckpilot.notifications", "deckpilot.projects", "deckpilot.scripts", "deckpilot.workflows",
+    "deckpilot.key-effects", "deckpilot.notifications", "deckpilot.projects", "deckpilot.scripts", "deckpilot.workflows",
     "deckpilot.workspace",
 })
 # The privileged permission kinds a reviewed policy entry may name
@@ -273,6 +281,12 @@ HOST_SOURCES = {
 }
 # Every such kind: refused in a manifest that is not its plugin, held ahead.
 AHEAD_ONLY_KINDS = frozenset(k for e in AHEAD_OF_PIN.values() for k in e["kinds"])
+# Of those, the kinds every publisher may declare in DeckPilot's own rules
+# (not PermissionKind::is_first_party_only): released, their plugin needs no
+# entry in the reviewed privileged policy. `keyEffects` (plugin API 1.15;
+# DeckPilot #656: not privileged, no policy entry). Changing this is a
+# change of this checker, reviewed as tooling.
+UNPRIVILEGED_AHEAD_KINDS = frozenset({"keyEffects"})
 # Process execution, ever: only these plugins, only these executables.
 PROCESS_ALLOW_LIST = {"deckpilot.git": ["git"], "deckpilot.docker": ["docker"]}
 # The reviewed privileged policy (DeckPilot privileged_policy.rs): its copy
@@ -590,6 +604,12 @@ def ahead_kinds(manifest):
                   & AHEAD_ONLY_KINDS)
 
 
+def reviewed_ahead_kinds(manifest):
+    """The kinds of ahead_kinds a release needs a policy entry for: all but
+    UNPRIVILEGED_AHEAD_KINDS (sorted)."""
+    return [k for k in ahead_kinds(manifest) if k not in UNPRIVILEGED_AHEAD_KINDS]
+
+
 def check_permissions(where, entry, manifest, held=False):
     """The permission policy. `held` (only check-official.py's own source
     check passes it, for a plugin plugins.json marks held) allows the
@@ -617,13 +637,14 @@ def check_permissions(where, entry, manifest, held=False):
                     "artifact cannot carry it while the gate is closed (DeckPilot "
                     "docs/marketplace/publisher-review-request.md); its source may be on main only "
                     "as a `held` plugin (plugins.json)")
-    elif not held and (privileged_usages(manifest) or ahead_kinds(manifest)):
+    elif not held and (privileged_usages(manifest) or reviewed_ahead_kinds(manifest)):
         # The gate is open: exactly the reviewed policy, nothing more. A
         # permission kind of AHEAD_OF_PIN (`connections`, `calls`: not
         # mirrored in privileged_usages) counts too, so such a plugin is
-        # never released without its policy entry.
+        # never released without its policy entry; not one every publisher
+        # may declare (UNPRIVILEGED_AHEAD_KINDS).
         usages = ", ".join([f"{path}: {what}" for path, what in privileged_usages(manifest)]
-                           + [f"the `{k}` permission" for k in ahead_kinds(manifest)])
+                           + [f"the `{k}` permission" for k in reviewed_ahead_kinds(manifest)])
         for reason in reviewed_reasons(REVIEWED_POLICY, manifest):
             problem(f"{where}: {usages}: the reviewed privileged policy (official/{PRIVILEGED_POLICY}) "
                     f"does not admit it: {reason}")
@@ -870,10 +891,21 @@ def main():
             # reviewed files of its version if the pin has them, else only
             # a plugin the pin does not bundle may go uncompared.
             no_contract = not (args.deckpilot / CONTRACTS / mid / "manifest.json").is_file()
-            if ahead and no_contract and (mid not in BUNDLED_PLUGIN_IDS or reviewed is not None):
+            # Released before DeckPilot bundles it (deckpilot.key-effects
+            # 0.1.0): bundled id, no contract and no reviewed files of this
+            # version, and the pin names it in OFFICIAL_AHEAD_OF_BUNDLE.
+            first_release = (not ahead and kind == "plugin" and no_contract and mid in BUNDLED_PLUGIN_IDS
+                             and mid in official_ahead_of_bundle(args.deckpilot)
+                             and not (contract_of(args.deckpilot, mid, manifest) / "manifest.json").is_file())
+            if ahead and no_contract and (mid not in BUNDLED_PLUGIN_IDS or reviewed is not None
+                                          or mid in official_ahead_of_bundle(args.deckpilot)):
                 if reviewed is None:
                     print(f"{where}: held ahead of the pin (plugin API {host_api}); the pinned DeckPilot has no "
                           "contract for it yet", file=sys.stderr)
+            elif first_release:
+                print(f"{where}: official ahead of its bundled release (the pinned DeckPilot's "
+                      "OFFICIAL_AHEAD_OF_BUNDLE); no contract to compare its first release with yet",
+                      file=sys.stderr)
             else:
                 theirs = ahead_base(args.deckpilot, mid, manifest) if ahead else contract_of(args.deckpilot, mid, manifest)
                 compare_contract(where, directory, manifest, theirs, ahead_api=host_api if ahead else None)
@@ -926,6 +958,21 @@ CONTRACTS = Path("plugins/first-party/contracts")
 # A version DeckPilot's privileged policy reviewed before its release is
 # locked: its files but the module, shaped like a contract, at the pin.
 REVIEWED = Path("crates/deckpilot-plugin-registry/publisher/reviewed")
+# Where the pinned DeckPilot lists the bundled ids (BUNDLED_PLUGIN_IDS) and,
+# since #656, OFFICIAL_AHEAD_OF_BUNDLE: the ids official before bundled.json
+# lists them, so before DeckPilot has their contract.
+BUNDLED_RS = Path("crates/deckpilot-plugin-bundled/src/lib.rs")
+
+
+def official_ahead_of_bundle(deckpilot):
+    """DeckPilot's OFFICIAL_AHEAD_OF_BUNDLE at the pin (empty at a pin
+    before it existed): read from the checkout, never mirrored here, so a
+    plugin goes uncompared only while the pinned DeckPilot itself says it
+    has no bundled release of it."""
+    path = deckpilot / BUNDLED_RS
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    m = re.search(r"pub const OFFICIAL_AHEAD_OF_BUNDLE: &\[&str\] = &\[(.*?)\];", text, re.S)
+    return frozenset(re.findall(r'"([^"]+)"', m.group(1))) if m else frozenset()
 
 
 # The record of the third-party C code a reviewed version links

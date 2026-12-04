@@ -31,9 +31,10 @@ By participating you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 - The publisher ids DeckPilot reserves cannot be your namespace:
   `deckpilot` (DeckPilot's own first-party plugins), `knittingcode`, generic
   names such as `core`, `system`, `plugin(s)`, `builtin`, `dev`, `local`,
-  `test`, `user`, and the built-in module ids (`general`, `projects`, `git`,
-  `docker`, `http`, `notifications`, `github`, `gitlab`, `jira`,
-  `workspace`, `work-session`). *Submission rules* refuses them, and
+  `test`, `user`, and the built-in module ids (`general`, `deck`,
+  `projects`, `git`, `docker`, `http`, `key-effects`, `notifications`,
+  `github`, `gitlab`, `jira`, `workspace`, `work-session`, `terminal`).
+  *Submission rules* refuses them, and
   DeckPilot refuses manifests that use them.
 - Choose a license for your plugin and declare it in `manifest.json`
   (`license`, SPDX). Ship the `LICENSE` file in the plugin directory. Your
