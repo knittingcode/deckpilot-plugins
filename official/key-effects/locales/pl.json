@@ -43,7 +43,7 @@
     },
     "keyId": {
       "label": "Identyfikator klawisza",
-      "description": "Dla klawisza według identyfikatora, np. klawisza innego przepływu (tam workflow.trigger.key.id). Nigdy nie wpisuj identyfikatora sprzętu."
+      "description": "Dla klawisza według identyfikatora, np. klawisza innego przepływu (tam workflow.trigger.key.id), na tym samym urządzeniu i układzie co klawisz, który uruchomił ten przepływ. Nigdy nie wpisuj identyfikatora sprzętu."
     },
     "durationSeconds": {
       "label": "Zatrzymaj po (sekundach)",

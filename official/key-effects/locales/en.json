@@ -43,7 +43,7 @@
     },
     "keyId": {
       "label": "Key id",
-      "description": "For a key by its id, e.g. the trigger key of another workflow (workflow.trigger.key.id there). Never type a hardware id."
+      "description": "For a key by its id, e.g. the trigger key of another workflow (workflow.trigger.key.id there), on the same device and layout as this workflow's trigger key. Never type a hardware id."
     },
     "durationSeconds": {
       "label": "Stop after (seconds)",

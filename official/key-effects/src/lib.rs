@@ -22,9 +22,9 @@
 //! the same workflow on the same key replaces the earlier one, and a flash
 //! ends the workflow's own running pulse there.
 //!
-//! **Held.** No DeckPilot provides plugin API 1.15 yet: the plugin is
-//! `held` in `official/plugins.json` (never packaged, signed or released)
-//! until DeckPilot's host side ships and bundles it.
+//! **Needs DeckPilot 0.22.0** (plugin API 1.15). Released from
+//! `official/` as an official plugin, signed by the DeckPilot publisher
+//! keys, for DeckPilot to bundle; it has no Marketplace entry.
 #![deny(unsafe_code)]
 
 pub mod host;

@@ -1064,6 +1064,41 @@ case("key-effects 0.1.0 released: a manifest other than its contract",
      r"official/key-effects/manifest\.json: `keywords` differs from DeckPilot's", deckpilot=bundled_key_effects_contract)
 case("key-effects 0.1.0 released: keyEffects needs no privileged-policy entry", lambda r: None, True,
      r"^(?![\s\S]*does not admit it)[\s\S]*member\(s\) checked", extra=["--release", "deckpilot.key-effects"])
+def ahead_of_bundle_rs(text):
+    """The stand-in pin's crates/deckpilot-plugin-bundled/src/lib.rs."""
+    return lambda dp: (dp / "crates/deckpilot-plugin-bundled/src/lib.rs").write_text(text)
+
+
+AHEAD_OF_BUNDLE_WORKFLOWS = ('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects", '
+                             '"deckpilot.workflows"];\n')
+NO_KE_CONTRACT = r"no contract plugins/first-party/contracts/deckpilot\.key-effects/manifest\.json"
+# Defence in depth: OFFICIAL_AHEAD_OF_BUNDLE spares only an unprivileged
+# plugin the comparison. A privileged one on that list is still compared
+# with its contract, and fails without it.
+case("a privileged plugin named ahead of its bundle: its contract is still compared",
+     manifest(lambda m: m.update(keywords=["other"]), "workflows"), False,
+     r"official/workflows/manifest\.json: `keywords` differs from DeckPilot's",
+     deckpilot=ahead_of_bundle_rs(AHEAD_OF_BUNDLE_WORKFLOWS))
+case("a privileged plugin named ahead of its bundle: without its contract it fails", lambda r: None, False,
+     r"(?s)^(?!.*official/workflows: official ahead).*no contract plugins/first-party/contracts/deckpilot\.workflows/",
+     deckpilot=lambda dp: (ahead_of_bundle_rs(AHEAD_OF_BUNDLE_WORKFLOWS)(dp),
+                           shutil.rmtree(dp / "plugins/first-party/contracts/deckpilot.workflows")))
+case("key-effects with a privileged usage: compared, and fails without its contract",
+     then(manifest(lambda m: m["permissions"].append({"kind": "resources", "justification": "x"}), KEY_EFFECTS_PATH),
+          policy(lambda d: [e["permissions"].append("resources") for e in d["plugins"] if e["path"] == KEY_EFFECTS_PATH])),
+     False, r"(?s)^(?!.*" + KE_FIRST + r").*" + NO_KE_CONTRACT, **NO_DP)
+# OFFICIAL_AHEAD_OF_BUNDLE is read without Rust comments: a commented-out
+# id is not on the list.
+case("an id commented out of OFFICIAL_AHEAD_OF_BUNDLE (//) is not on it", lambda r: None, False, NO_KE_CONTRACT,
+     deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n'
+                                  '    // "deckpilot.key-effects",\n];\n'))
+case("an id commented out of OFFICIAL_AHEAD_OF_BUNDLE (/* */) is not on it", lambda r: None, False, NO_KE_CONTRACT,
+     deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[/* "deckpilot.key-effects" */];\n'))
+case("a commented list before the real one: only the real one counts", lambda r: None, True, KE_FIRST,
+     deckpilot=ahead_of_bundle_rs('// pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[];\n'
+                                  '/* pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[]; */\n'
+                                  'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n'
+                                  '    "deckpilot.key-effects", // Key Effects 0.1.0\n];\n'))
 case("key-effects 0.1.0 released: a privileged kind still needs its entry",
      then(manifest(lambda m: m["permissions"].append({"kind": "resources", "justification": "x"}), KEY_EFFECTS_PATH),
           policy(lambda d: [e["permissions"].append("resources") for e in d["plugins"] if e["path"] == KEY_EFFECTS_PATH])),
@@ -1665,6 +1700,18 @@ if deckpilot.is_dir() and cli.is_file():
     else:
         failed += 1
         print(f"FAIL the pinned vendored-c.json names {record['rquickjs']['crates']}")
+    # UNPRIVILEGED_AHEAD_KINDS never names a kind the pinned DeckPilot
+    # treats as privileged (PermissionKind::is_first_party_only).
+    model = (ROOT / ".work/deckpilot/crates/deckpilot-plugin-manifest/src/model.rs").read_text()
+    body = re.search(r"fn is_first_party_only\(self\) -> bool \{(.*?)\n    \}", model, re.S)
+    first_party_only = {v[0].lower() + v[1:] for v in re.findall(r"Self::(\w+)", body.group(1))} if body else set()
+    if first_party_only and not (RULES.UNPRIVILEGED_AHEAD_KINDS & first_party_only):
+        passed += 1
+        print(f"ok   UNPRIVILEGED_AHEAD_KINDS names none of the pin's privileged kinds {sorted(first_party_only)}")
+    else:
+        failed += 1
+        print(f"FAIL UNPRIVILEGED_AHEAD_KINDS {sorted(RULES.UNPRIVILEGED_AHEAD_KINDS)} against the pin's privileged "
+              f"kinds {sorted(first_party_only)}")
     real_policy = ROOT / ".work/deckpilot/crates/deckpilot-plugin-registry/publisher/privileged-policy.json"
     if real_policy.read_bytes() == (ROOT / "official/privileged-policy.json").read_bytes():
         passed += 1

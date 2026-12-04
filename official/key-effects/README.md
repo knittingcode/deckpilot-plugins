@@ -27,9 +27,16 @@ All three run from keys, gestures and workflows.
 **Which key.** By default, the key that started the workflow. You never
 type a hardware id. *Another key of the layout* takes its position (0 is
 the top left). *A key by its id* takes a key id a workflow hands it, such as
-`{{ workflow.trigger.key.id }}` of another workflow's run. Without a key
-that started the workflow (a schedule, an event), only a key by its id
-works.
+`{{ workflow.trigger.key.id }}` of another workflow's run. That key must be
+on the same device and layout as the key that started this workflow: the
+plugin's `layout` scope permits no other, so another workflow's trigger key
+works only when both were started from the same device and layout.
+
+**A key must start the workflow.** Under the `layout` scope every target
+is checked against the key that started the run. In a run no key started
+(a schedule, an event, the app's Run), no target works, a key by its id
+included: Set key effect and Show run status fail (`no-trigger-key`, or
+`effect-target-not-permitted`).
 
 **How long.** A running pulse ends with the workflow; DeckPilot ends every
 plugin effect after one hour at the latest. Flashes end by themselves.

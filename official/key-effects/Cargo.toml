@@ -1,8 +1,8 @@
 # deckpilot.key-effects ("Key Effects" / "Efekty klawiszy"): how something
 # is going, on the key that started it (DeckPilot docs/key-effects.md).
-# Plugin API 1.15 (`keyEffects`), which no DeckPilot provides yet: held
-# ahead of the pin (plugins.json `hostApi`), never packaged, signed or
-# released until then.
+# Plugin API 1.15 (`keyEffects`), which DeckPilot provides from 0.22.0:
+# released from here as an official plugin, signed by the DeckPilot
+# publisher keys, for DeckPilot to bundle.
 #
 # A member of the official/ workspace, built for wasm32-unknown-unknown; the
 # rlib crate type lets its native unit tests run with plain `cargo test`.

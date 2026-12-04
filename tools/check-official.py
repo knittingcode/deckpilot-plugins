@@ -143,7 +143,9 @@ neither cargo nor the manifest schema does:
   #656): official before its bundled.json lists it. DeckPilot keeps neither
   a contract nor reviewed files of it (no policy entry: `keyEffects` is a
   kind every publisher may declare, UNPRIVILEGED_AHEAD_KINDS), so its first
-  release is compared with nothing; once DeckPilot bundles it the id leaves
+  release is compared with nothing, only because it has no privileged usage
+  (a privileged plugin on that list is still compared, and fails without
+  its contract or reviewed files); once DeckPilot bundles it the id leaves
   that list, its contract exists and is compared as for any other plugin.
 
 --list prints `<path> <id> <version> <package> <kind>` per member, kind
@@ -891,14 +893,20 @@ def main():
             # reviewed files of its version if the pin has them, else only
             # a plugin the pin does not bundle may go uncompared.
             no_contract = not (args.deckpilot / CONTRACTS / mid / "manifest.json").is_file()
+            # Named by the pin as official before its bundled release
+            # (OFFICIAL_AHEAD_OF_BUNDLE), and unprivileged: no privileged
+            # usage, no kind needing a policy entry (defence in depth: a
+            # privileged plugin is always compared, and fails without its
+            # contract or reviewed files).
+            ahead_of_bundle = (mid in official_ahead_of_bundle(args.deckpilot) and not privileged_usages(manifest)
+                               and not reviewed_ahead_kinds(manifest))
             # Released before DeckPilot bundles it (deckpilot.key-effects
             # 0.1.0): bundled id, no contract and no reviewed files of this
-            # version, and the pin names it in OFFICIAL_AHEAD_OF_BUNDLE.
+            # version, and ahead_of_bundle.
             first_release = (not ahead and kind == "plugin" and no_contract and mid in BUNDLED_PLUGIN_IDS
-                             and mid in official_ahead_of_bundle(args.deckpilot)
+                             and ahead_of_bundle
                              and not (contract_of(args.deckpilot, mid, manifest) / "manifest.json").is_file())
-            if ahead and no_contract and (mid not in BUNDLED_PLUGIN_IDS or reviewed is not None
-                                          or mid in official_ahead_of_bundle(args.deckpilot)):
+            if ahead and no_contract and (mid not in BUNDLED_PLUGIN_IDS or reviewed is not None or ahead_of_bundle):
                 if reviewed is None:
                     print(f"{where}: held ahead of the pin (plugin API {host_api}); the pinned DeckPilot has no "
                           "contract for it yet", file=sys.stderr)
@@ -971,6 +979,10 @@ def official_ahead_of_bundle(deckpilot):
     has no bundled release of it."""
     path = deckpilot / BUNDLED_RS
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    # Rust comments name no id: `/* ... */` blocks, then `//` to the end of
+    # the line (no string in that file holds either).
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = re.sub(r"//[^\n]*", "", text)
     m = re.search(r"pub const OFFICIAL_AHEAD_OF_BUNDLE: &\[&str\] = &\[(.*?)\];", text, re.S)
     return frozenset(re.findall(r'"([^"]+)"', m.group(1))) if m else frozenset()
 
