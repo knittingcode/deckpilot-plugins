@@ -979,7 +979,17 @@ BUNDLED_RS = Path("crates/deckpilot-plugin-bundled/src/lib.rs")
 # `&[];`) or opening a list (`&[`) whose lines up to `];` are each one
 # `"deckpilot.<name>",`, a blank line or a `//` comment line. No block
 # comment marker (`/*`, `*/`) may appear outside a `//` comment line: a
-# block comment could hide what the lines say.
+# block comment could hide what the lines say. Nor may the file pull code
+# from elsewhere where a definition of the same name could live
+# (`include!(`, a glob `use …::*`), and the definition has no attribute
+# (`#[cfg(...)]` could compile it out).
+#
+# Accepted residual risk: reading text cannot see code that build.rs
+# generates, a module moved by `#[path]` or a proc macro's output. Those
+# would have to land on DeckPilot's main through its review; DeckPilot's own
+# test (OFFICIAL_AHEAD_OF_BUNDLE against bundled.json) and the contract
+# comparison of every bundled plugin once DeckPilot bundles it cover them,
+# and a privileged plugin is never spared the comparison here.
 AHEAD_OF_BUNDLE_NAME = "OFFICIAL_AHEAD_OF_BUNDLE"
 AHEAD_OF_BUNDLE_ID = r'"deckpilot\.[a-z0-9]+(?:-[a-z0-9]+)*"'
 AHEAD_OF_BUNDLE_HEAD = r"pub const OFFICIAL_AHEAD_OF_BUNDLE: &\[&str\] = &\["
@@ -1014,6 +1024,11 @@ def official_ahead_of_bundle(deckpilot):
     named = [n for n, line in code if AHEAD_OF_BUNDLE_NAME in line]
     if not named:
         return frozenset()
+    joined = "\n".join(line for _, line in code)
+    if re.search(r"\binclude!\s*\(", joined):
+        return unreadable("the file uses include!(")
+    if re.search(r"\buse\b[^;]*\*", joined):
+        return unreadable("the file has a glob use (…::*)")
     blocks = [n for n, line in code if "/*" in line or "*/" in line]
     if blocks:
         lines_at = ", ".join(str(n + 1) for n in blocks)
@@ -1021,6 +1036,9 @@ def official_ahead_of_bundle(deckpilot):
     if len(named) > 1:
         return unreadable(f"lines {', '.join(str(n + 1) for n in named)} name it outside a // comment line")
     at = named[0]
+    above = next((line for line in reversed(lines[:at]) if line.strip() and not RUST_COMMENT_LINE.fullmatch(line)), "")
+    if above.lstrip().startswith("#["):
+        return unreadable(f"its definition on line {at + 1} has an attribute")
     one_line = AHEAD_OF_BUNDLE_ONE_LINE.fullmatch(lines[at])
     if one_line is not None:
         return frozenset(re.findall(r'"([^"]+)"', one_line.group(1)))

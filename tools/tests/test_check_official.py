@@ -1154,6 +1154,21 @@ REVIEW_EFAD591_TAIL = (
 empty_list("the review's file of 1a2c534 (a char '\"', a raw string)", REVIEW_1A2C534_RS)
 empty_list("the review's file of efad591 (a raw C string)", 'const C1: &core::ffi::CStr = cr#"q"q"#;\n' + REVIEW_EFAD591_TAIL)
 empty_list("the review's file of efad591 (b'\\xFF')", "const T: (u8, char) = (b'\\xFF','\"');\n" + REVIEW_EFAD591_TAIL)
+# The review of f574c40: a definition outside lib.rs, brought in by a glob
+# re-export beside a compiled-out fake, or by include! beside a fake in a
+# raw string.
+empty_list("the review's file of f574c40 (glob re-export, #[cfg(any())] fake)",
+           "mod ahead;\npub use ahead::*;\n\n#[cfg(any())]\n"
+           'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.docker"];\n', "glob use")
+empty_list("the review's file of f574c40 (include! and a fake in a raw string)",
+           'include!("ahead.rs");\n\npub const FAKE: &str = r#"\npub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n'
+           '    "deckpilot.docker",\n];\n"#;\n', r"include!\(")
+empty_list("an attribute on the definition, above its doc comment",
+           "#[cfg(not(test))]\n/// The ids.\n\n" + KE_LINE, "has an attribute")
+empty_list("a glob use inside braces", "use crate::ids::{self, *};\n" + KE_LINE, "glob use")
+read_list("include_bytes!, include_str! and a non-glob use are fine",
+          'use std::collections::BTreeMap;\nconst B: &[u8] = include_bytes!("pins.json");\n'
+          'const S: &str = include_str!("x.txt");\n#[derive(Debug)]\nstruct X;\n\n/// The ids.\n' + KE_LINE)
 empty_list("a definition only inside a raw string",
            'const S: &str = r##"pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];"##;\n')
 case("key-effects 0.1.0 released: a privileged kind still needs its entry",
