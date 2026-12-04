@@ -1094,7 +1094,9 @@ case("an id commented out of OFFICIAL_AHEAD_OF_BUNDLE (//) is not on it", lambda
                                   '    // "deckpilot.key-effects",\n];\n'))
 case("an id commented out of OFFICIAL_AHEAD_OF_BUNDLE (/* */) is not on it", lambda r: None, False, NO_KE_CONTRACT,
      deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[/* "deckpilot.key-effects" */];\n'))
-case("a commented list before the real one: only the real one counts", lambda r: None, True, KE_FIRST,
+# A commented-out definition still counts in the raw text (exactly one
+# `const OFFICIAL_AHEAD_OF_BUNDLE`, before any scanning): empty.
+case("a commented-out definition besides the real one gives the empty list", lambda r: None, False, NO_KE_CONTRACT,
      deckpilot=ahead_of_bundle_rs('// pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[];\n'
                                   '/* pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[]; */\n'
                                   'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n'
@@ -1123,6 +1125,44 @@ case("two ids, whitespace, a trailing comma and a mention in a doc comment are r
                                   'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n'
                                   '    "deckpilot.key-effects",\n    "deckpilot.other-plugin",\n];\n'
                                   'const URL: &str = "https://example.com/*not a comment*/";\n'))
+# Rust literals are kept whole: raw strings (any number of `#`, `br`) and
+# char literals ('"', '\'', '\u{..}'), any other `'` a lifetime. The review's
+# file (of 1a2c534): a char '"' and a raw string that the scanner then read
+# as code made it return deckpilot.docker. Two definitions in the raw text:
+# empty.
+REVIEW_1A2C534_RS = (
+    "const Q: char = '\"';\n"
+    "const S1: &str = \"/*\";\n"
+    "pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\"deckpilot.key-effects\"];\n"
+    "const S2: &str = r#\"*/ pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\"deckpilot.docker\"];\"#;\n"
+    "const Z: char = '\"';\n")
+case("the review's file of 1a2c534 (a char '\"', a raw string) gives the empty list", lambda r: None, False,
+     NO_KE_CONTRACT, deckpilot=ahead_of_bundle_rs(REVIEW_1A2C534_RS))
+# The same trick past the `const` count (no `const` in the raw string): the
+# scanner alone keeps the raw string a literal and reads the real list.
+case("a raw string mimicking the list past the const count: the real list is read", lambda r: None, True,
+     r"(?s)(?=.*" + KE_FIRST + r")(?!.*official/docker: official ahead)",
+     deckpilot=ahead_of_bundle_rs(REVIEW_1A2C534_RS.replace("r#\"*/ pub const ", "r#\"*/ pub ")))
+case("a definition only inside a raw string gives the empty list", lambda r: None, False, NO_KE_CONTRACT,
+     deckpilot=ahead_of_bundle_rs('const S: &str = r##"pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = '
+                                  '&["deckpilot.key-effects"];"##;\n'))
+case("raw strings, byte strings, char literals and lifetimes around the list: it is read", lambda r: None, True,
+     KE_FIRST,
+     deckpilot=ahead_of_bundle_rs(
+         "const Q: char = '\"';\n"
+         "const A: char = '\\'';\n"
+         "const U: char = '\\u{1F600}';\n"
+         "const B: u8 = b'/';\n"
+         "fn first<'a>(x: &'a str) -> &'a str { 'outer: loop { break 'outer x; } }\n"
+         "const R: &str = r##\"a \"# /* \" still raw\"##;\n"
+         "const BR: &[u8] = br\"/*\";\n"
+         "const S: &str = \"a \\\" /* \";\n"
+         "pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\"deckpilot.key-effects\"];\n"
+         "const Z: char = '\"';\n"
+         "const RAW: &str = r\"*/ // \";\n"))
+case("an unterminated raw string gives the empty list", lambda r: None, False, NO_KE_CONTRACT,
+     deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];\n'
+                                  'const R: &str = r#"never closed";\n'))
 case("key-effects 0.1.0 released: a privileged kind still needs its entry",
      then(manifest(lambda m: m["permissions"].append({"kind": "resources", "justification": "x"}), KEY_EFFECTS_PATH),
           policy(lambda d: [e["permissions"].append("resources") for e in d["plugins"] if e["path"] == KEY_EFFECTS_PATH])),

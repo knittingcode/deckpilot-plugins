@@ -972,12 +972,28 @@ REVIEWED = Path("crates/deckpilot-plugin-registry/publisher/reviewed")
 BUNDLED_RS = Path("crates/deckpilot-plugin-bundled/src/lib.rs")
 
 
-def rust_without_comments(text):
-    """`text` (Rust source) with its comments removed and its string
-    literals kept, or None when it cannot be read so strictly: a nested or
-    unterminated block comment, an unterminated string."""
+# Rust literals the scanner keeps whole: a raw string (`r"…"`, `r#"…"#` with
+# any number of `#`, `br…`), its opening only (the end is the same number of
+# `#` after a `"`), and a char or byte literal (`'x'`, `'\\''`, `'"'`,
+# `'\\u{..}'`). Any other `'` is a lifetime (or a label).
+RUST_RAW_OPEN = re.compile(r"b?r(#*)\"")
+RUST_CHAR = re.compile(r"""'(?:[^'\\\n\r\t]|\\(?:[nrt0\\'"]|x[0-7][0-9a-fA-F]|u\{[0-9a-fA-F]{1,6}\}))'""")
+
+
+def rust_without_comments(text, mask=False):
+    """`text` (Rust source) with its comments removed and its literals kept
+    whole (strings, raw strings, chars), or None when it cannot be read so
+    strictly: a nested or unterminated block comment, an unterminated
+    string or raw string. With `mask`, every literal is blanked instead
+    (spaces, its length kept), so the two results align offset for offset
+    and code is told from text inside a literal."""
     out, i, n = [], 0, len(text)
+
+    def literal(seg):
+        out.append(" " * len(seg) if mask else seg)
     while i < n:
+        identifier_before = i > 0 and (text[i - 1].isalnum() or text[i - 1] == "_")
+        raw = None if identifier_before else RUST_RAW_OPEN.match(text, i)
         if text.startswith("//", i):
             end = text.find("\n", i)
             i = n if end < 0 else end
@@ -987,21 +1003,33 @@ def rust_without_comments(text):
                 return None
             out.append(" ")
             i = end + 2
+        elif raw is not None:
+            close = '"' + raw.group(1)
+            end = text.find(close, raw.end())
+            if end < 0:
+                return None
+            literal(text[i:end + len(close)])
+            i = end + len(close)
         elif text[i] == '"':
             j = i + 1
             while j < n and text[j] != '"':
                 j += 2 if text[j] == "\\" else 1
             if j >= n:
                 return None
-            out.append(text[i:j + 1])
+            literal(text[i:j + 1])
             i = j + 1
+        elif text[i] == "'" and (char := RUST_CHAR.match(text, i)) is not None:
+            literal(char.group(0))
+            i = char.end()
         else:
             out.append(text[i])
             i += 1
     return "".join(out)
 
 
-AHEAD_OF_BUNDLE_DEFINITION = re.compile(r"\bpub const OFFICIAL_AHEAD_OF_BUNDLE: &\[&str\] = &\[(.*?)\];", re.S)
+# The definition, in the text with every literal blanked (so no `]` of an
+# id can end its body early): its body up to `];`.
+AHEAD_OF_BUNDLE_DEFINITION_CODE = re.compile(r"\bpub const OFFICIAL_AHEAD_OF_BUNDLE: &\[&str\] = &\[([^\]]*)\];")
 AHEAD_OF_BUNDLE_ID = r'"deckpilot\.[a-z0-9]+(?:-[a-z0-9]+)*"'
 AHEAD_OF_BUNDLE_BODY = re.compile(rf"\s*(?:{AHEAD_OF_BUNDLE_ID}\s*(?:,\s*{AHEAD_OF_BUNDLE_ID}\s*)*,?\s*)?")
 
@@ -1011,19 +1039,30 @@ def official_ahead_of_bundle(deckpilot):
     before it existed): read from the checkout, never mirrored here, so a
     plugin goes uncompared only while the pinned DeckPilot itself says it
     has no bundled release of it. Read strictly, failing closed (empty, so
-    every plugin is compared): comments removed, but a nested or
+    every plugin is compared): the raw text has exactly one `const` of that
+    name; comments removed, literals kept whole, but a nested or
     unterminated one empties it; the name must occur exactly once, as its
     one definition (a second one, say in a test module, empties it); and
     its body holds only `"deckpilot.<name>"` entries, whitespace and commas
     (anything else empties it)."""
     path = deckpilot / BUNDLED_RS
-    text = rust_without_comments(path.read_text(encoding="utf-8")) if path.is_file() else ""
-    if not text or len(re.findall(r"\bOFFICIAL_AHEAD_OF_BUNDLE\b", text)) != 1:
+    raw = path.read_text(encoding="utf-8") if path.is_file() else ""
+    # Belt and braces, before any scanning: the file names exactly one
+    # definition (a mention in a doc comment is no `const`).
+    if len(re.findall(r"\bconst\s+OFFICIAL_AHEAD_OF_BUNDLE\b", raw)) != 1:
         return frozenset()
-    m = AHEAD_OF_BUNDLE_DEFINITION.search(text)
-    if m is None or not AHEAD_OF_BUNDLE_BODY.fullmatch(m.group(1)):
+    text, code = rust_without_comments(raw), rust_without_comments(raw, mask=True)
+    if not text or not code or len(re.findall(r"\bOFFICIAL_AHEAD_OF_BUNDLE\b", code)) != 1:
         return frozenset()
-    return frozenset(re.findall(r'"([^"]+)"', m.group(1)))
+    # The definition is code (found with every literal blanked); its body
+    # is then read from the same offsets with the literals kept.
+    m = AHEAD_OF_BUNDLE_DEFINITION_CODE.search(code)
+    if m is None:
+        return frozenset()
+    body = text[m.start(1):m.end(1)]
+    if not AHEAD_OF_BUNDLE_BODY.fullmatch(body):
+        return frozenset()
+    return frozenset(re.findall(r'"([^"]+)"', body))
 
 
 # The record of the third-party C code a reviewed version links
