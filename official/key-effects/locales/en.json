@@ -43,7 +43,7 @@
     },
     "keyId": {
       "label": "Key id",
-      "description": "For a key by its id, e.g. the trigger key of another workflow ({{ workflow.trigger.key.id }} there). Never type a hardware id."
+      "description": "For a key by its id, e.g. the trigger key of another workflow (workflow.trigger.key.id there). Never type a hardware id."
     },
     "durationSeconds": {
       "label": "Stop after (seconds)",
@@ -55,7 +55,7 @@
     },
     "status": {
       "label": "Status",
-      "description": "The status output of a Run in terminal node, e.g. {{ steps.run.output.status }}."
+      "description": "The status output of a Run in terminal node, e.g. steps.run.output.status."
     },
     "instance": {
       "label": "Effect id",

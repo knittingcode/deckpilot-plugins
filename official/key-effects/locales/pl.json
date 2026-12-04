@@ -43,7 +43,7 @@
     },
     "keyId": {
       "label": "Identyfikator klawisza",
-      "description": "Dla klawisza według identyfikatora, np. klawisza innego przepływu ({{ workflow.trigger.key.id }} tam). Nigdy nie wpisuj identyfikatora sprzętu."
+      "description": "Dla klawisza według identyfikatora, np. klawisza innego przepływu (tam workflow.trigger.key.id). Nigdy nie wpisuj identyfikatora sprzętu."
     },
     "durationSeconds": {
       "label": "Zatrzymaj po (sekundach)",
@@ -55,7 +55,7 @@
     },
     "status": {
       "label": "Stan",
-      "description": "Wyjście status węzła Uruchom w terminalu, np. {{ steps.run.output.status }}."
+      "description": "Wyjście status węzła Uruchom w terminalu, np. steps.run.output.status."
     },
     "instance": {
       "label": "Identyfikator efektu",
