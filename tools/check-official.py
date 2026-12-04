@@ -980,16 +980,21 @@ BUNDLED_RS = Path("crates/deckpilot-plugin-bundled/src/lib.rs")
 # `"deckpilot.<name>",`, a blank line or a `//` comment line. No block
 # comment marker (`/*`, `*/`) may appear outside a `//` comment line: a
 # block comment could hide what the lines say. Nor may the file pull code
-# from elsewhere where a definition of the same name could live
-# (`include!(`, a glob `use …::*`), and the definition has no attribute
-# (`#[cfg(...)]` could compile it out).
+# from elsewhere where a definition of the same name could live (the word
+# `include` at all, so `include ! (`, `include!{` and a renamed
+# `use core::include as inc;` too, but not `include_bytes!`/`include_str!`;
+# a glob `use …::*`; an inline `mod <name> {`), and the definition follows
+# a finished item: the nearest line above it that is not blank or a `//`
+# comment ends in `;` or `}` (so no attribute, `#[cfg(...)]` could compile
+# it out).
 #
 # Accepted residual risk: reading text cannot see code that build.rs
-# generates, a module moved by `#[path]` or a proc macro's output. Those
-# would have to land on DeckPilot's main through its review; DeckPilot's own
-# test (OFFICIAL_AHEAD_OF_BUNDLE against bundled.json) and the contract
-# comparison of every bundled plugin once DeckPilot bundles it cover them,
-# and a privileged plugin is never spared the comparison here.
+# generates, a module moved by `#[path]`, a proc macro's output or a
+# `macro_rules!` defined in another module that expands to a definition.
+# Each would have to land on DeckPilot's main through its review;
+# DeckPilot's own test (OFFICIAL_AHEAD_OF_BUNDLE against bundled.json) and
+# the contract comparison of every bundled plugin once DeckPilot bundles it
+# cover them, and a privileged plugin is never spared the comparison here.
 AHEAD_OF_BUNDLE_NAME = "OFFICIAL_AHEAD_OF_BUNDLE"
 AHEAD_OF_BUNDLE_ID = r'"deckpilot\.[a-z0-9]+(?:-[a-z0-9]+)*"'
 AHEAD_OF_BUNDLE_HEAD = r"pub const OFFICIAL_AHEAD_OF_BUNDLE: &\[&str\] = &\["
@@ -1025,8 +1030,10 @@ def official_ahead_of_bundle(deckpilot):
     if not named:
         return frozenset()
     joined = "\n".join(line for _, line in code)
-    if re.search(r"\binclude!\s*\(", joined):
-        return unreadable("the file uses include!(")
+    if re.search(r"\binclude\b", joined):
+        return unreadable("the file names include (include!, or a use of it)")
+    if re.search(r"\bmod\s+(?:r#)?\w+\s*\{", joined):
+        return unreadable("the file has an inline mod <name> {")
     if re.search(r"\buse\b[^;]*\*", joined):
         return unreadable("the file has a glob use (…::*)")
     blocks = [n for n, line in code if "/*" in line or "*/" in line]
@@ -1039,6 +1046,8 @@ def official_ahead_of_bundle(deckpilot):
     above = next((line for line in reversed(lines[:at]) if line.strip() and not RUST_COMMENT_LINE.fullmatch(line)), "")
     if above.lstrip().startswith("#["):
         return unreadable(f"its definition on line {at + 1} has an attribute")
+    if above and not above.rstrip().endswith((";", "}")):
+        return unreadable(f"the code line above its definition on line {at + 1} does not end in ; or }}")
     one_line = AHEAD_OF_BUNDLE_ONE_LINE.fullmatch(lines[at])
     if one_line is not None:
         return frozenset(re.findall(r'"([^"]+)"', one_line.group(1)))

@@ -1162,10 +1162,20 @@ empty_list("the review's file of f574c40 (glob re-export, #[cfg(any())] fake)",
            'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.docker"];\n', "glob use")
 empty_list("the review's file of f574c40 (include! and a fake in a raw string)",
            'include!("ahead.rs");\n\npub const FAKE: &str = r#"\npub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n'
-           '    "deckpilot.docker",\n];\n"#;\n', r"include!\(")
+           '    "deckpilot.docker",\n];\n"#;\n', r"names include")
 empty_list("an attribute on the definition, above its doc comment",
            "#[cfg(not(test))]\n/// The ids.\n\n" + KE_LINE, "has an attribute")
 empty_list("a glob use inside braces", "use crate::ids::{self, *};\n" + KE_LINE, "glob use")
+empty_list("include ! (…) with spaces", 'include ! ("x");\n' + KE_LINE, r"names include")
+empty_list("include!{…} with braces", 'include!{"x"}\n' + KE_LINE, r"names include")
+empty_list("include used under another name", 'use core::include as inc;\ninc!("x");\n' + KE_LINE, r"names include")
+empty_list("an inline module", "mod ahead {\n    pub const X: u8 = 1;\n}\n" + KE_LINE, r"inline mod")
+empty_list("an inline module opened on the next line", "pub(crate) mod r#ahead\n{\n}\n" + KE_LINE, r"inline mod")
+empty_list("the line above the definition does not end an item",
+           "const IDS: &[&str] = &[\n    \"x\",\n\n" + KE_LINE, r"does not end in ; or \}")
+read_list("the definition after a block, an item and at the top of the file",
+          "fn f() {\n}\n\n/// The ids.\n" + KE_LINE)
+read_list("the definition first in the file", KE_LINE + "mod tests;\n")
 read_list("include_bytes!, include_str! and a non-glob use are fine",
           'use std::collections::BTreeMap;\nconst B: &[u8] = include_bytes!("pins.json");\n'
           'const S: &str = include_str!("x.txt");\n#[derive(Debug)]\nstruct X;\n\n/// The ids.\n' + KE_LINE)
