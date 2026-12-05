@@ -4,14 +4,14 @@
      official/marketplace/ and the pinned DeckPilot checkout. Do not edit by hand;
      `tools/official-entry.py check` (official.yml) fails when it is out of date. -->
 
-The ten plugins DeckPilot bundles, as this repository builds, signs and
+The eleven plugins DeckPilot bundles, as this repository builds, signs and
 (once allowed) lists them. Procedure and gates: [official-marketplace.md](official-marketplace.md).
 
 | Host | |
 | --- | --- |
-| DeckPilot version (pin) | 0.20.0 |
-| Plugin API | 1.14 |
-| DeckPilot commit (`tools/deckpilot.env`) | `d8fc2d885120cefecdcffc6f41d70ba17531cbb8` |
+| DeckPilot version (pin) | 0.22.0 |
+| Plugin API | 1.15 |
+| DeckPilot commit (`tools/deckpilot.env`) | `9665fbf36465ed8d022e398e0be02fae3a3e61d7` |
 | SDK pin (`official/Cargo.toml` rev) | `8dc27d5a52d0fd9407644fc9562840f458063373` |
 | Publisher keys pinned in DeckPilot | 2 (threshold 2): `BDCDC80985EB60B5`, `8C3C4E42700FA702` |
 | Privileged-kinds gate | open |
@@ -24,6 +24,7 @@ The ten plugins DeckPilot bundles, as this repository builds, signs and
 | `deckpilot.github` | `official/github` | 0.2.1 | 0.2.1 | `>=0.6.0 <1.0.0` | `^1.0` | `network`, `credentials`, `openUrl` | none | 0.2.1: verified, pinned keys (8f3f9b211a1f2bad, 98a1f76b2dddce87) | yes, 0.2.1 (DeckPilot >= 0.11.0) |
 | `deckpilot.gitlab` | `official/gitlab` | 0.1.2 | 0.1.2 | `>=0.6.0 <1.0.0` | `^1.0` | `network`, `credentials`, `openUrl` | none | 0.1.2: verified, pinned keys (8f3f9b211a1f2bad, 98a1f76b2dddce87) | yes, 0.1.2 (DeckPilot >= 0.11.0) |
 | `deckpilot.jira` | `official/jira` | 0.1.2 | 0.1.2 | `>=0.6.0 <1.0.0` | `^1.0` | `network`, `credentials`, `openUrl` | none | 0.1.2: verified, pinned keys (8f3f9b211a1f2bad, 98a1f76b2dddce87) | yes, 0.1.2 (DeckPilot >= 0.11.0) |
+| `deckpilot.key-effects` | `official/key-effects` | 0.1.0 | — | `>=0.22.0 <1.0.0` | `^1.15` | `keyEffects` | none | no signed release | no: bundled in DeckPilot only |
 | `deckpilot.notifications` | `official/notifications` | 0.1.2 | 0.1.2 | `>=0.6.0 <1.0.0` | `^1.0` | `notifications` | none | 0.1.2: verified, pinned keys (8f3f9b211a1f2bad, 98a1f76b2dddce87) | yes, 0.1.2 (DeckPilot >= 0.11.0) |
 | `deckpilot.projects` | `official/projects` | 0.3.0 | 0.3.0 | `>=0.16.0 <1.0.0` | `^1.13` | `projectContext*`, `resources*`, `profile`, `hostViews*` | none | no signed release | no: privileged (bundled in DeckPilot only) |
 | `deckpilot.scripts` | `official/scripts` | 0.1.0 | 0.1.0 | `>=0.16.0 <1.0.0` | `^1.14` | `scripts*`, `hostViews*` | none | no signed release | no: privileged (bundled in DeckPilot only) |

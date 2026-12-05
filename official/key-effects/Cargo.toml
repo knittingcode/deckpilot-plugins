@@ -1,0 +1,31 @@
+# deckpilot.key-effects ("Key Effects" / "Efekty klawiszy"): how something
+# is going, on the key that started it (DeckPilot docs/key-effects.md).
+# Plugin API 1.15 (`keyEffects`), which DeckPilot provides from 0.22.0:
+# released from here as an official plugin, signed by the DeckPilot
+# publisher keys, for DeckPilot to bundle.
+#
+# A member of the official/ workspace, built for wasm32-unknown-unknown; the
+# rlib crate type lets its native unit tests run with plain `cargo test`.
+# The key effect operations (`keyEffect.set`, `keyEffect.clear`) go through
+# the raw host call of guest ABI 1 (deckpilot-plugin-guest), so the SDK pin
+# does not move.
+[package]
+name = "deckpilot-key-effects"
+description = "DeckPilot's first-party Key Effects plugin: a running pulse and success, failure or cancelled flashes on the key that started a workflow"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+deckpilot-plugin-sdk.workspace = true
+deckpilot-plugin-guest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

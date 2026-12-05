@@ -32,7 +32,10 @@ schemas, settings, permissions, dependencies) but `version` (the bundled
 release's or a newer one, never older) and `repository`, and the files a
 bundle takes besides the module (`LICENSE`, `assets/`, `locales/`) byte for
 byte. A plugin without a contract at the pin fails; the comparison is never
-skipped. The module of a bundled release is pinned by DeckPilot
+skipped, but for a first release the pinned DeckPilot itself names as
+official ahead of its bundled release (`OFFICIAL_AHEAD_OF_BUNDLE`,
+`deckpilot.key-effects` 0.1.0, below): it has no contract or reviewed files
+to compare with until DeckPilot bundles it. The module of a bundled release is pinned by DeckPilot
 (`artifacts.json`, `released-pins.json`): `tools/official.sh sign-test`
 runs DeckPilot's released-pins guard on a build of the source, so a source
 that no longer builds the released module under its version fails.
@@ -65,6 +68,7 @@ with a new version of every official plugin; the tooling pin
 | `deckpilot.workspace` | 0.1.1 (0.1.0) | `openUrl` (`fromParams`), `profile`, `resources` | released, exactly the reviewed policy |
 | `deckpilot.git-providers` | 0.1.0 (new) | `connections`, `dialogs`, `openUrl` (`connections`) | **held ahead of the pin** (`hostApi` 1.14): built and tested, never packaged or released |
 | `deckpilot.calls` | 0.1.0 (new) | `calls` (with `control`), `device` | **held ahead of the pin** (`hostApi` 1.16): built and tested, never packaged or released. Microsoft Teams is detection only ([its README](calls/README.md)) |
+| `deckpilot.key-effects` | 0.1.0 (new) | `keyEffects` (`layout`) | released at plugin API 1.15 (DeckPilot 0.22.0), unprivileged: no policy entry; not compared until DeckPilot bundles it (`OFFICIAL_AHEAD_OF_BUNDLE` at the pin); bundled in DeckPilot only ([its README](key-effects/README.md)) |
 
 The optional dependencies of Docker, Git and Workspace on
 `deckpilot.projects` (`>=0.1.0 <1.0.0`) are DeckPilot's, unchanged, and
@@ -172,7 +176,10 @@ not have yet: `deckpilot.scripts` needed 1.14 (released since the pin of
 `ca33f86f`) (the `scripts` permission; its constructs were 1.13 until
 DeckPilot gave 1.13 to `repository.open` alone, one level at a time),
 `deckpilot.git-providers` needs
-1.14 (the `connections` permission), `deckpilot.calls` needs 1.16 (the
+1.14 (the `connections` permission), `deckpilot.key-effects` needed 1.15
+(released since the pin of DeckPilot 0.22.0) (the `keyEffects` permission,
+which every publisher may declare in DeckPilot's own rules but no pinned
+DeckPilot knew), `deckpilot.calls` needs 1.16 (the
 `calls` permission, with `contributes.callOverlay` and
 `contributes.layoutTemplates`) and `deckpilot.projects` 0.3.0 needs
 1.13 (`repository.open`, no new permission kind). `tools/check-official.py` fixes each
@@ -182,7 +189,8 @@ only while the pinned DeckPilot lacks its plugin API **or** does not bundle
 it (`BUNDLED_PLUGIN_IDS`; `deckpilot.git-providers` at the 1.14 pin); a pin
 that has both fails until `hostApi` is removed. Its permission kinds of
 `AHEAD_OF_PIN` (`connections`, `calls`) then still hold it, and released it
-needs its own policy entry, like any privileged usage. For such a plugin
+needs its own policy entry, like any privileged usage; not a kind every
+publisher may declare (`UNPRIVILEGED_AHEAD_KINDS`: `keyEffects`). For such a plugin
 alone:
 
 - it need not be bundled by the pinned DeckPilot yet;
@@ -241,6 +249,32 @@ A held-ahead plugin is held until the pinned DeckPilot both has its plugin
 API and bundles it: `deckpilot.git-providers` (1.14, not bundled, no policy
 entry) stays held ahead at this pin, `--release` refuses it and the pinned
 packager must refuse it.
+
+#### An unprivileged plugin released before DeckPilot bundles it: `deckpilot.key-effects` 0.1.0
+
+Key Effects needs plugin API 1.15 (`keyEffects`, `keyEffect.set`,
+`keyEffect.clear`). DeckPilot 0.22.0 has it and names the plugin in
+`BUNDLED_PLUGIN_IDS` and in `OFFICIAL_AHEAD_OF_BUNDLE`
+(knittingcode/deckpilot#656): official before its `bundled.json` lists it,
+as Scripts was. Unlike Scripts it is not privileged, so DeckPilot keeps no
+policy entry and no reviewed files of it. At that pin:
+
+- it is no longer `held`: `check-official.py` checks it like any released
+  plugin, and `--release deckpilot.key-effects` accepts it;
+- `keyEffects` needs no policy entry (`UNPRIVILEGED_AHEAD_KINDS`); a
+  privileged usage would still need one;
+- `check --deckpilot` notes that it has nothing to compare its first
+  release with, only while the pin names it in `OFFICIAL_AHEAD_OF_BUNDLE`
+  (read from the pinned checkout, not mirrored here) and has neither its
+  contract nor reviewed files; any other bundled plugin without a contract
+  still fails;
+- it stays bundled-only here (`AHEAD_OF_PIN`, `BUNDLED_ONLY_IDS`): never a
+  recipe or a registry entry. Its tag `deckpilot.key-effects--v0.1.0` runs
+  `official-release.yml` only.
+
+Once DeckPilot bundles the signed release (0.22.1: `bundled.json`, its
+contract, released pins) and the pin moves there, the id leaves
+`OFFICIAL_AHEAD_OF_BUNDLE` and the contract is compared like any other.
 
 #### A privileged plugin held ahead: `deckpilot.calls` 0.1.0
 

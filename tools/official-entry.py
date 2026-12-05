@@ -137,7 +137,7 @@ OFFICIAL_REGISTRY_MIN_HOST = "0.11.0"
 # will bundle them, with the plugin API they need.
 BUNDLED_ONLY_IDS = frozenset({
     "deckpilot.docker", "deckpilot.git", "deckpilot.projects", "deckpilot.workflows", "deckpilot.workspace",
-    "deckpilot.calls", "deckpilot.git-providers", "deckpilot.scripts",
+    "deckpilot.calls", "deckpilot.git-providers", "deckpilot.key-effects", "deckpilot.scripts",
 })
 REGISTRY = ROOT / "registry"
 
@@ -1093,6 +1093,8 @@ def matrix(deckpilot):
             held.append(f"* `{pid}` {manifest.get('version', '?')}: {entry['held']}")
         elif privileged(manifest):
             market = "no: privileged (bundled in DeckPilot only)"
+        elif pid in BUNDLED_ONLY_IDS:
+            market = "no: bundled in DeckPilot only"
         elif not latest:
             market = "no: no signed release"
         elif not MARKETPLACE_SERVES_BUNDLED or not registry_versions(REGISTRY, pid):
@@ -1115,7 +1117,7 @@ def matrix(deckpilot):
         "     official/marketplace/ and the pinned DeckPilot checkout. Do not edit by hand;",
         "     `tools/official-entry.py check` (official.yml) fails when it is out of date. -->",
         "",
-        "The ten plugins DeckPilot bundles, as this repository builds, signs and",
+        "The eleven plugins DeckPilot bundles, as this repository builds, signs and",
         "(once allowed) lists them. Procedure and gates: [official-marketplace.md](official-marketplace.md).",
         "",
         "| Host | |",

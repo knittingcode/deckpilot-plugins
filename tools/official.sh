@@ -188,7 +188,7 @@ build() {
     env -u RUSTFLAGS -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER -u CARGO_BUILD_TARGET \
       -u CFLAGS -u CPPFLAGS -u TARGET_CFLAGS -u TARGET_CC -u TARGET_AR \
       -u CC_wasm32_unknown_unknown -u AR_wasm32_unknown_unknown -u CFLAGS_wasm32_unknown_unknown \
-      "${c_env[@]}" \
+      ${c_env[@]+"${c_env[@]}"} \
       CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$OFF=/deckpilot/plugins${sep}--remap-path-prefix=$cargo_home=/cargo${sep}--remap-path-prefix=$checkout/=" \
       cargo build --locked "${args[@]}" --target "$WASM_TARGET" --profile guest --target-dir "$target")
 }

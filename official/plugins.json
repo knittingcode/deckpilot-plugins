@@ -42,6 +42,11 @@
       "permissions": ["credentials", "network", "openUrl"]
     },
     {
+      "path": "key-effects",
+      "id": "deckpilot.key-effects",
+      "permissions": ["keyEffects"]
+    },
+    {
       "path": "notifications",
       "id": "deckpilot.notifications",
       "permissions": ["notifications"]

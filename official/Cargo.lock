@@ -199,6 +199,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "deckpilot-key-effects"
+version = "0.1.0"
+dependencies = [
+ "deckpilot-plugin-guest",
+ "deckpilot-plugin-sdk",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "deckpilot-notifications"
 version = "0.1.2"
 dependencies = [

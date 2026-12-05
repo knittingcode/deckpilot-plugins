@@ -19,7 +19,7 @@ Wtyczki zgłasza się do repozytorium rejestru, [knittingcode/deckpilot-plugins]
 
 Identyfikator wtyczki ma postać `<namespace>.<name>`. Przestrzeń nazw należy do ciebie od chwili scalenia twojego rekordu wydawcy i jest powiązana z twoim liczbowym identyfikatorem użytkownika GitHub.
 
-Niektóre identyfikatory wydawców są zastrzeżone i nie mogą być przestrzenią nazw: `deckpilot` (własne wtyczki DeckPilota), `knittingcode`, nazwy ogólne (`core`, `system`, `plugin`, `plugins`, `builtin`, `dev`, `local`, `test`, `user`) oraz identyfikatory wbudowanych modułów (`general`, `projects`, `git`, `docker`, `http`, `notifications`, `github`, `gitlab`, `jira`, `workspace`, `work-session`). Kontrole rejestru je odrzucają, a DeckPilot odrzuca manifesty, które ich używają.
+Niektóre identyfikatory wydawców są zastrzeżone i nie mogą być przestrzenią nazw: `deckpilot` (własne wtyczki DeckPilota), `knittingcode`, nazwy ogólne (`core`, `system`, `plugin`, `plugins`, `builtin`, `dev`, `local`, `test`, `user`) oraz identyfikatory wbudowanych modułów (`general`, `deck`, `projects`, `git`, `docker`, `http`, `key-effects`, `notifications`, `github`, `gitlab`, `jira`, `workspace`, `work-session`, `terminal`). Kontrole rejestru je odrzucają, a DeckPilot odrzuca manifesty, które ich używają.
 
 ## Zgłaszanie nowej wtyczki
 

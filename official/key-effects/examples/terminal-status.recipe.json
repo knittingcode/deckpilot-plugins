@@ -1,0 +1,61 @@
+{
+  "$comment": "A recipe, not an importable file: the workflow to build in DeckPilot's workflow builder (a key starts it). Each node names the action type and its parameters; Run in terminal is DeckPilot's own, waiting for the command to finish. The plugin's contract test checks that every plugin action and parameter named here exists.",
+  "name": "Start with status on the key",
+  "trigger": "key",
+  "nodes": [
+    {
+      "id": "running",
+      "action": "deckpilot.key-effects.set-effect",
+      "parameters": {
+        "preset": "running"
+      }
+    },
+    {
+      "id": "run",
+      "action": "terminal.run",
+      "parameters": {
+        "program": "/usr/bin/bash",
+        "arguments": [
+          "-lc",
+          "{{ projects.current.start_command }}"
+        ],
+        "completion": "wait"
+      },
+      "onError": "continue"
+    },
+    {
+      "id": "result",
+      "action": "deckpilot.key-effects.show-status",
+      "parameters": {
+        "status": "{{ steps.run.output.status }}"
+      }
+    }
+  ],
+  "alternative": {
+    "$comment": "Or branch with a Condition node on {{ steps.run.output.status }} and use one Set key effect per branch.",
+    "nodes": [
+      {
+        "id": "succeeded",
+        "action": "deckpilot.key-effects.set-effect",
+        "parameters": {
+          "preset": "succeeded"
+        }
+      },
+      {
+        "id": "failed",
+        "action": "deckpilot.key-effects.set-effect",
+        "parameters": {
+          "preset": "failed"
+        }
+      },
+      {
+        "id": "cancelled",
+        "action": "deckpilot.key-effects.set-effect",
+        "parameters": {
+          "preset": "cancelled",
+          "color": "#9ca3af"
+        }
+      }
+    ]
+  }
+}

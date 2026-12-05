@@ -151,9 +151,10 @@ def contracts_of(official, dp):
     plugin's release files but the module, as the pinned DeckPilot keeps
     them for the release it bundles."""
     for e in POLICY["plugins"]:
-        if ("hostApi" in e and e["path"] != PROJECTS) or e["path"] == SCRIPTS:
+        if ("hostApi" in e and e["path"] != PROJECTS) or e["path"] in (SCRIPTS, KEY_EFFECTS_PATH):
             # Scripts: DeckPilot has its reviewed files (below), no contract
-            # until bundled.json carries its release.
+            # until bundled.json carries its release. Key Effects: neither,
+            # official ahead of its bundled release (below).
             continue
         src, dst = Path(official) / e["path"], dp / "plugins/first-party/contracts" / e["id"]
         dst.mkdir(parents=True)
@@ -177,6 +178,14 @@ def contracts_of(official, dp):
         shutil.copytree(src / sub, dst / sub)
     # Its reviewed C code (the crates official/Cargo.lock locks, as at the pin).
     (dst / "vendored-c.json").write_text(VENDORED)
+    # deckpilot.key-effects: bundled id, official before bundled.json lists
+    # it (DeckPilot's OFFICIAL_AHEAD_OF_BUNDLE, #656), as at the pin.
+    bundled_rs = dp / "crates/deckpilot-plugin-bundled/src/lib.rs"
+    bundled_rs.parent.mkdir(parents=True)
+    bundled_rs.write_text(AHEAD_OF_BUNDLE_RS)
+
+
+AHEAD_OF_BUNDLE_RS = 'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];\n'
 
 
 # What the pin's vendored-c.json names: the rquickjs crates official/Cargo.lock
@@ -188,6 +197,22 @@ VENDORED = json.dumps({"rquickjs": {"version": "0.15.0", "crates": {
 
 REVIEWED_DIR = Path("crates/deckpilot-plugin-registry/publisher/reviewed")
 SCRIPTS = "scripts"
+KEY_EFFECTS_PATH = "key-effects"
+KEY_EFFECTS_REASON = "held again by tools/tests/test_check_official.py (a pin before plugin API 1.15)"
+
+
+def rehold_key_effects(root):
+    """The copy holds Key Effects ahead of the pin again, as at any pin
+    before plugin API 1.15 (case does it for those pins)."""
+    policy(lambda d: [e.update(held=KEY_EFFECTS_REASON, hostApi="1.15") for e in d["plugins"]
+                      if e["path"] == KEY_EFFECTS_PATH])(root)
+
+
+def pin_api(extra):
+    """The plugin API of the pin a case runs against: the last
+    --plugin-api of `extra`, else the committed pin's."""
+    apis = [extra[i + 1] for i, a in enumerate(extra[:-1]) if a == "--plugin-api"]
+    return tuple(int(x) for x in (apis[-1] if apis else ENV["DECKPILOT_PLUGIN_API"]).split("."))
 SCRIPTS_REVIEWED = REVIEWED_DIR / "deckpilot.scripts-0.1.0"
 
 
@@ -222,6 +247,10 @@ def case(name, change, want_ok, message="", extra=(), deckpilot=None, patch=None
             dp = deckpilot_of(tmp)
             deckpilot(dp)
             extra = (*extra, "--deckpilot", str(dp))
+        # The committed deckpilot.key-effects needs plugin API 1.15: below
+        # it, the copy holds it ahead again, as such a pin would.
+        if pin_api(extra) < (1, 15):
+            rehold_key_effects(root)
         change(root)
         script = CHECK
         if patch is not None:
@@ -426,6 +455,7 @@ def rehold_scripts(root):
 
 GP = dict(pid="deckpilot.git-providers", path="git-providers", api="1.14", kinds=("connections",))
 CALLS = dict(pid="deckpilot.calls", path="calls", api="1.16", kinds=("calls",))
+KEY_EFFECTS = dict(pid="deckpilot.key-effects", path="key-effects", api="1.15", kinds=("keyEffects",))
 # The synthetic member under deckpilot.scripts is held ahead as at a pin of
 # plugin API 1.13 (before DeckPilot bundled it at 1.14): P13.
 P13 = ["--plugin-api", "1.13"]
@@ -459,6 +489,18 @@ case("a pin that reaches 1.16 but does not bundle it: still held", ahead_member(
      extra=["--plugin-api", "1.16"])
 case("a pin that reaches 1.16 and bundles it", ahead_member(**CALLS), False, "remove `hostApi`", extra=["--plugin-api", "1.16"],
      patch=bundles_calls)
+case("held ahead of the pin: deckpilot.key-effects at 1.15", ahead_member(**KEY_EFFECTS), True,
+     r"held: deckpilot\.key-effects", extra=["--plugin-api", "1.14"])
+case("deckpilot.key-effects at another level", ahead_member(**dict(KEY_EFFECTS, host_api="1.16")), False,
+     "`hostApi` is only")
+case("a pin that reaches 1.15 but does not bundle it: still held", ahead_member(**KEY_EFFECTS), True,
+     r"held: deckpilot\.key-effects", extra=["--plugin-api", "1.15"], patch=unbundled("deckpilot.key-effects"))
+case("a pin that reaches 1.15 and bundles it", ahead_member(**KEY_EFFECTS), False, "remove `hostApi`",
+     extra=["--plugin-api", "1.15"])
+case("the keyEffects kind on any other plugin",
+     then(manifest(lambda m: m["permissions"].append({"kind": "keyEffects", "scope": "trigger", "justification": "x"})),
+          policy(lambda d: d["fixtures"][0]["permissions"].append("keyEffects"))), False,
+     r"declares \['keyEffects'\], kinds only their own plugin")
 # Once a pin bundles Git Providers, `hostApi` goes; its `connections` kind
 # (not mirrored in privileged_usages) still holds it, and released it is
 # refused without its own policy entry.
@@ -982,6 +1024,169 @@ case("projects 0.3.0 released: a pin below 1.13 refuses it", lambda r: None, Fal
      extra=["--plugin-api", "1.12"])
 
 
+# deckpilot.key-effects 0.1.0 (the committed state): released, unprivileged.
+# The pin (DeckPilot 0.22.0, plugin API 1.15) names it in BUNDLED_PLUGIN_IDS
+# and in OFFICIAL_AHEAD_OF_BUNDLE (#656): official before its bundled.json
+# lists it, so DeckPilot has neither its contract nor reviewed files, and
+# its `keyEffects` kind needs no privileged-policy entry.
+KE_FIRST = r"official/key-effects: official ahead of its bundled release"
+
+
+def bundled_key_effects_contract(dp):
+    """DeckPilot bundles it (as from 0.22.1): its contract, the source."""
+    src, dst = ROOT / "official" / KEY_EFFECTS_PATH, dp / "plugins/first-party/contracts/deckpilot.key-effects"
+    dst.mkdir(parents=True)
+    for name in ("manifest.json", "LICENSE"):
+        shutil.copy(src / name, dst / name)
+    for sub in ("assets", "locales"):
+        shutil.copytree(src / sub, dst / sub)
+
+
+case("key-effects 0.1.0 released: its first release, nothing at the pin to compare with", lambda r: None, True,
+     r"(?s)(?=.*" + KE_FIRST + r")(?!.*held: deckpilot\.key-effects).*member\(s\) checked",
+     extra=["--release", "deckpilot.key-effects"], **NO_DP)
+case("key-effects 0.1.0 released: --list marks it a plugin", lambda r: None, True,
+     r"(?m)^key-effects deckpilot\.key-effects 0\.1\.0 deckpilot-key-effects plugin$", extra=["--list"])
+case("key-effects 0.1.0 released: --ahead no longer lists it", lambda r: None, True,
+     r"^(?![\s\S]*deckpilot\.key-effects)[\s\S]*deckpilot\.git-providers 1\.14", extra=["--ahead"])
+case("key-effects 0.1.0 released: a pin below 1.15 refuses it",
+     lambda r: policy(lambda d: [(e.pop("held"), e.pop("hostApi")) for e in d["plugins"] if e["path"] == KEY_EFFECTS_PATH])(r),
+     False, r"official/key-effects: engines\.pluginApi \^1\.15 is not satisfied", extra=["--plugin-api", "1.14"])
+case("key-effects 0.1.0 released: a pin that neither names it ahead of its bundle nor has its contract",
+     lambda r: None, False, r"no contract plugins/first-party/contracts/deckpilot\.key-effects/manifest\.json",
+     deckpilot=lambda dp: (dp / "crates/deckpilot-plugin-bundled/src/lib.rs").write_text(""))
+case("key-effects 0.1.0 released: a pin that does not bundle it", lambda r: None, False,
+     r"deckpilot\.key-effects is not a plugin DeckPilot bundles", patch=unbundled("deckpilot.key-effects"))
+case("key-effects 0.1.0 released: once DeckPilot bundles it, its contract is compared", lambda r: None, True,
+     r"^(?![\s\S]*" + KE_FIRST + r")[\s\S]*member\(s\) checked", deckpilot=bundled_key_effects_contract)
+case("key-effects 0.1.0 released: a manifest other than its contract",
+     manifest(lambda m: m.update(keywords=["other"]), KEY_EFFECTS_PATH), False,
+     r"official/key-effects/manifest\.json: `keywords` differs from DeckPilot's", deckpilot=bundled_key_effects_contract)
+case("key-effects 0.1.0 released: keyEffects needs no privileged-policy entry", lambda r: None, True,
+     r"^(?![\s\S]*does not admit it)[\s\S]*member\(s\) checked", extra=["--release", "deckpilot.key-effects"])
+def ahead_of_bundle_rs(text):
+    """The stand-in pin's crates/deckpilot-plugin-bundled/src/lib.rs."""
+    return lambda dp: (dp / "crates/deckpilot-plugin-bundled/src/lib.rs").write_text(text)
+
+
+AHEAD_OF_BUNDLE_WORKFLOWS = ('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects", '
+                             '"deckpilot.workflows"];\n')
+NO_KE_CONTRACT = r"no contract plugins/first-party/contracts/deckpilot\.key-effects/manifest\.json"
+# Defence in depth: OFFICIAL_AHEAD_OF_BUNDLE spares only an unprivileged
+# plugin the comparison. A privileged one on that list is still compared
+# with its contract, and fails without it.
+case("a privileged plugin named ahead of its bundle: its contract is still compared",
+     manifest(lambda m: m.update(keywords=["other"]), "workflows"), False,
+     r"official/workflows/manifest\.json: `keywords` differs from DeckPilot's",
+     deckpilot=ahead_of_bundle_rs(AHEAD_OF_BUNDLE_WORKFLOWS))
+case("a privileged plugin named ahead of its bundle: without its contract it fails", lambda r: None, False,
+     r"(?s)^(?!.*official/workflows: official ahead).*no contract plugins/first-party/contracts/deckpilot\.workflows/",
+     deckpilot=lambda dp: (ahead_of_bundle_rs(AHEAD_OF_BUNDLE_WORKFLOWS)(dp),
+                           shutil.rmtree(dp / "plugins/first-party/contracts/deckpilot.workflows")))
+case("key-effects with a privileged usage: compared, and fails without its contract",
+     then(manifest(lambda m: m["permissions"].append({"kind": "resources", "justification": "x"}), KEY_EFFECTS_PATH),
+          policy(lambda d: [e["permissions"].append("resources") for e in d["plugins"] if e["path"] == KEY_EFFECTS_PATH])),
+     False, r"(?s)^(?!.*" + KE_FIRST + r").*" + NO_KE_CONTRACT, **NO_DP)
+# OFFICIAL_AHEAD_OF_BUNDLE is read line by line in rustfmt's forms, failing
+# closed (the empty list: every plugin compared, with a note): a line naming
+# it is a `//` comment line or its one definition; the list's lines are ids,
+# blank or `//` comment lines; no block comment marker outside `//` lines.
+KE_LINE = 'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];\n'
+STRICT_NOTE = r"cannot be read strictly"
+
+
+def empty_list(name, text, why=STRICT_NOTE):
+    case(name, lambda r: None, False, r"(?s)(?=.*" + NO_KE_CONTRACT + r")(?=.*" + why + r")",
+         deckpilot=ahead_of_bundle_rs(text))
+
+
+def read_list(name, text, *more):
+    case(name, lambda r: None, True,
+         r"(?s)(?=.*" + KE_FIRST + r")" + "".join(r"(?=.*official/" + m + ": official ahead)" for m in more)
+         + r"(?!.*cannot be read strictly)", deckpilot=ahead_of_bundle_rs(text))
+
+
+read_list("the definition on one line, as at DeckPilot 6d04fdd1, with a doc-comment mention",
+          "/// ([`OFFICIAL_AHEAD_OF_BUNDLE`]).\n" + KE_LINE)
+read_list("a list of two ids over lines, with a blank and a comment line",
+          'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n    "deckpilot.key-effects",\n\n'
+          '    // Key Effects 0.1.0\n    "deckpilot.other-plugin",\n];\n')
+read_list("two ids on one line", 'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects", '
+          '"deckpilot.other-plugin"];\n')
+read_list("literals elsewhere in the file do not matter",
+          "const Q: char = '\"';\nconst R: &str = r##\"a \"# \" raw\"##;\nfn f<'a>(x: &'a str) -> &'a str { x }\n"
+          + KE_LINE + "const Z: char = '\"';\n")
+case("an id commented out of the list is not on it", lambda r: None, False, NO_KE_CONTRACT,
+     deckpilot=ahead_of_bundle_rs('pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n'
+                                  '    // "deckpilot.key-effects",\n];\n'))
+empty_list("an id in a block comment of the list", 'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[/* "deckpilot.key-effects" */];\n')
+empty_list("a commented-out definition (block) besides the real one",
+           '// pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[];\n/* pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[]; */\n'
+           + KE_LINE)
+empty_list("nested block comments before the definition", "/* outer /* inner */ still a comment */\n" + KE_LINE)
+empty_list("nested block comments in the definition",
+           'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[/* a /* b */ */ "deckpilot.key-effects"];\n')
+empty_list("an unterminated block comment", KE_LINE + "/* never closed\n")
+empty_list("a same-named constant in a test module", KE_LINE + "#[cfg(test)]\nmod tests {\n    " + KE_LINE + "}\n")
+empty_list("a second definition", KE_LINE + "const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[];\n")
+empty_list("an unexpected token in the list",
+           'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects", OTHER_IDS];\n')
+empty_list("an unexpected line in the list",
+           'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n    "deckpilot.key-effects",\n    OTHER_IDS,\n];\n')
+empty_list("an entry that is not a deckpilot.<name> id",
+           'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects", "other.x"];\n')
+empty_list("a list without its closing line",
+           'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n    "deckpilot.key-effects",\n')
+empty_list("a definition not in rustfmt's form", 'pub const OFFICIAL_AHEAD_OF_BUNDLE:&[&str]=&["deckpilot.key-effects"];\n')
+# The reviews' files: a valid Rust file whose literals fooled a lexer into
+# returning deckpilot.docker (1a2c534: a char '"' and a raw string; efad591:
+# a raw C string cr#"…"# or b'\xFF', with `pub const/**/OFFICIAL_…`).
+REVIEW_1A2C534_RS = (
+    "const Q: char = '\"';\n"
+    "const S1: &str = \"/*\";\n"
+    "pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\"deckpilot.key-effects\"];\n"
+    "const S2: &str = r#\"*/ pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\"deckpilot.docker\"];\"#;\n"
+    "const Z: char = '\"';\n")
+REVIEW_EFAD591_TAIL = (
+    "pub const/**/OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\"deckpilot.key-effects\"];\n"
+    "const S: &str = r#\" pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\"deckpilot.docker\"]; \"#;\n"
+    "const Z: char = '\"';\n")
+empty_list("the review's file of 1a2c534 (a char '\"', a raw string)", REVIEW_1A2C534_RS)
+empty_list("the review's file of efad591 (a raw C string)", 'const C1: &core::ffi::CStr = cr#"q"q"#;\n' + REVIEW_EFAD591_TAIL)
+empty_list("the review's file of efad591 (b'\\xFF')", "const T: (u8, char) = (b'\\xFF','\"');\n" + REVIEW_EFAD591_TAIL)
+# The review of f574c40: a definition outside lib.rs, brought in by a glob
+# re-export beside a compiled-out fake, or by include! beside a fake in a
+# raw string.
+empty_list("the review's file of f574c40 (glob re-export, #[cfg(any())] fake)",
+           "mod ahead;\npub use ahead::*;\n\n#[cfg(any())]\n"
+           'pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.docker"];\n', "glob use")
+empty_list("the review's file of f574c40 (include! and a fake in a raw string)",
+           'include!("ahead.rs");\n\npub const FAKE: &str = r#"\npub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[\n'
+           '    "deckpilot.docker",\n];\n"#;\n', r"names include")
+empty_list("an attribute on the definition, above its doc comment",
+           "#[cfg(not(test))]\n/// The ids.\n\n" + KE_LINE, "has an attribute")
+empty_list("a glob use inside braces", "use crate::ids::{self, *};\n" + KE_LINE, "glob use")
+empty_list("include ! (…) with spaces", 'include ! ("x");\n' + KE_LINE, r"names include")
+empty_list("include!{…} with braces", 'include!{"x"}\n' + KE_LINE, r"names include")
+empty_list("include used under another name", 'use core::include as inc;\ninc!("x");\n' + KE_LINE, r"names include")
+empty_list("an inline module", "mod ahead {\n    pub const X: u8 = 1;\n}\n" + KE_LINE, r"inline mod")
+empty_list("an inline module opened on the next line", "pub(crate) mod r#ahead\n{\n}\n" + KE_LINE, r"inline mod")
+empty_list("the line above the definition does not end an item",
+           "const IDS: &[&str] = &[\n    \"x\",\n\n" + KE_LINE, r"does not end in ; or \}")
+read_list("the definition after a block, an item and at the top of the file",
+          "fn f() {\n}\n\n/// The ids.\n" + KE_LINE)
+read_list("the definition first in the file", KE_LINE + "mod tests;\n")
+read_list("include_bytes!, include_str! and a non-glob use are fine",
+          'use std::collections::BTreeMap;\nconst B: &[u8] = include_bytes!("pins.json");\n'
+          'const S: &str = include_str!("x.txt");\n#[derive(Debug)]\nstruct X;\n\n/// The ids.\n' + KE_LINE)
+empty_list("a definition only inside a raw string",
+           'const S: &str = r##"pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &["deckpilot.key-effects"];"##;\n')
+case("key-effects 0.1.0 released: a privileged kind still needs its entry",
+     then(manifest(lambda m: m["permissions"].append({"kind": "resources", "justification": "x"}), KEY_EFFECTS_PATH),
+          policy(lambda d: [e["permissions"].append("resources") for e in d["plugins"] if e["path"] == KEY_EFFECTS_PATH])),
+     False, r"official/key-effects: .*does not admit it")
+
+
 # deckpilot.scripts 0.1.0 (the committed state): released. The pin
 # (DeckPilot ca33f86f, plugin API 1.14) bundles it (BUNDLED_PLUGIN_IDS) and
 # keeps the files its privileged policy reviewed
@@ -1002,7 +1207,8 @@ case("scripts 0.1.0 released: --ahead no longer lists it", lambda r: None, True,
 case("scripts 0.1.0 released: a pin below 1.14 refuses it", lambda r: None, False,
      r"official/scripts: engines\.pluginApi \^1\.14 is not satisfied", extra=["--plugin-api", "1.13"])
 case("scripts 0.1.0 released: held again at a pin that has 1.14 and bundles it", rehold_scripts, False,
-     r"official/scripts: the pinned DeckPilot's plugin API 1\.14 has 1\.14 and it bundles the plugin; remove `hostApi`")
+     r"official/scripts: the pinned DeckPilot's plugin API 1\.14 has 1\.14 and it bundles the plugin; remove `hostApi`",
+     extra=["--plugin-api", "1.14"])
 case("scripts 0.1.0 held again: --release refuses it", rehold_scripts, False, "not a released official plugin",
      extra=[*P13, "--release", "deckpilot.scripts"])
 case("scripts 0.1.0 released: a locale text other than the reviewed one",
@@ -1576,6 +1782,30 @@ if deckpilot.is_dir() and cli.is_file():
     else:
         failed += 1
         print(f"FAIL the pinned vendored-c.json names {record['rquickjs']['crates']}")
+    # The pin's own OFFICIAL_AHEAD_OF_BUNDLE, if it defines one, is read
+    # strictly (DeckPilot 6d04fdd1 and v0.22.0: {deckpilot.key-effects}).
+    bundled_rs = ROOT / ".work/deckpilot" / RULES.BUNDLED_RS
+    defines = any(line.startswith("pub const OFFICIAL_AHEAD_OF_BUNDLE")
+                  for line in bundled_rs.read_text().split("\n")) if bundled_rs.is_file() else False
+    read = RULES.official_ahead_of_bundle(ROOT / ".work/deckpilot")
+    if bool(read) == defines and read <= RULES.BUNDLED_PLUGIN_IDS:
+        passed += 1
+        print(f"ok   the pin's OFFICIAL_AHEAD_OF_BUNDLE is read strictly: {sorted(read)}")
+    else:
+        failed += 1
+        print(f"FAIL the pin's OFFICIAL_AHEAD_OF_BUNDLE: defined {defines}, read {sorted(read)}")
+    # UNPRIVILEGED_AHEAD_KINDS never names a kind the pinned DeckPilot
+    # treats as privileged (PermissionKind::is_first_party_only).
+    model = (ROOT / ".work/deckpilot/crates/deckpilot-plugin-manifest/src/model.rs").read_text()
+    body = re.search(r"fn is_first_party_only\(self\) -> bool \{(.*?)\n    \}", model, re.S)
+    first_party_only = {v[0].lower() + v[1:] for v in re.findall(r"Self::(\w+)", body.group(1))} if body else set()
+    if first_party_only and not (RULES.UNPRIVILEGED_AHEAD_KINDS & first_party_only):
+        passed += 1
+        print(f"ok   UNPRIVILEGED_AHEAD_KINDS names none of the pin's privileged kinds {sorted(first_party_only)}")
+    else:
+        failed += 1
+        print(f"FAIL UNPRIVILEGED_AHEAD_KINDS {sorted(RULES.UNPRIVILEGED_AHEAD_KINDS)} against the pin's privileged "
+              f"kinds {sorted(first_party_only)}")
     real_policy = ROOT / ".work/deckpilot/crates/deckpilot-plugin-registry/publisher/privileged-policy.json"
     if real_policy.read_bytes() == (ROOT / "official/privileged-policy.json").read_bytes():
         passed += 1
