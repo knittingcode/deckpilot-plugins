@@ -1783,12 +1783,14 @@ if deckpilot.is_dir() and cli.is_file():
         failed += 1
         print(f"FAIL the pinned vendored-c.json names {record['rquickjs']['crates']}")
     # The pin's own OFFICIAL_AHEAD_OF_BUNDLE, if it defines one, is read
-    # strictly (DeckPilot 6d04fdd1 and v0.22.0: {deckpilot.key-effects}).
+    # strictly (DeckPilot 6d04fdd1 and v0.22.0: {deckpilot.key-effects};
+    # v0.22.1, which bundles it: defined as the empty list, `&[];`).
     bundled_rs = ROOT / ".work/deckpilot" / RULES.BUNDLED_RS
-    defines = any(line.startswith("pub const OFFICIAL_AHEAD_OF_BUNDLE")
-                  for line in bundled_rs.read_text().split("\n")) if bundled_rs.is_file() else False
+    rs_lines = bundled_rs.read_text().split("\n") if bundled_rs.is_file() else []
+    defines = any(line.startswith("pub const OFFICIAL_AHEAD_OF_BUNDLE") for line in rs_lines)
+    defined_empty = "pub const OFFICIAL_AHEAD_OF_BUNDLE: &[&str] = &[];" in rs_lines
     read = RULES.official_ahead_of_bundle(ROOT / ".work/deckpilot")
-    if bool(read) == defines and read <= RULES.BUNDLED_PLUGIN_IDS:
+    if (bool(read) == (defines and not defined_empty)) and read <= RULES.BUNDLED_PLUGIN_IDS:
         passed += 1
         print(f"ok   the pin's OFFICIAL_AHEAD_OF_BUNDLE is read strictly: {sorted(read)}")
     else:
