@@ -1,9 +1,9 @@
 {
   "seq": 4,
-  "signed_at": "2026-12-06T03:26:36.943782833Z",
-  "expires": "2026-12-13T03:26:36.943782833Z",
-  "timestamp_sha256": "b985ada1daa3f22629cd37b00324a90318ad26cedea40a74328676b444af1335",
+  "signed_at": "2026-12-07T03:46:40.343011497Z",
+  "expires": "2026-12-14T03:46:40.343011497Z",
+  "timestamp_sha256": "2a601f486d8e4a1ea0caa54543a5825fa27f5fa34ebedbf788df460c2b5f91f5",
   "storefront_sha256": null,
-  "run": 47602706638,
+  "run": 47743702103,
   "attempt": 1
 }
