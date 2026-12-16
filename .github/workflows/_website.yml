@@ -71,14 +71,20 @@ jobs:
           REGISTRY_ARTIFACT: ${{ inputs.registry-artifact }}
           REGISTRY_PATH: ${{ inputs.registry-path }}
           REGISTRY_VERIFIED: ${{ inputs.registry-verified }}
+          EVENT: ${{ github.event_name }}
         run: |
           if [ -n "$REGISTRY_ARTIFACT" ]; then
             export REGISTRY_DIR="$RUNNER_TEMP/registry/$REGISTRY_PATH"
             # The signed manifests (each plugin's latest version record:
             # source path at source commit, first-party and official alike);
             # a page shows actions only from a manifest whose sha256 the
-            # signed index pins.
-            python3 -I "$GITHUB_WORKSPACE/tools/website-manifests.py" "$RUNNER_TEMP/manifests"
+            # signed index pins. A manifest that cannot be read fails every
+            # build but a pull request's, which only warns.
+            if [ "$EVENT" = pull_request ]; then
+              python3 -I "$GITHUB_WORKSPACE/tools/website-manifests.py" "$RUNNER_TEMP/manifests"
+            else
+              python3 -I "$GITHUB_WORKSPACE/tools/website-manifests.py" --strict "$RUNNER_TEMP/manifests"
+            fi
             export MANIFESTS_DIR="$RUNNER_TEMP/manifests"
             [ "$REGISTRY_VERIFIED" = true ] && export REGISTRY_TRUST=verified
             if [ -f "$REGISTRY_DIR/timestamp.json" ]; then

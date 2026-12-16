@@ -68,10 +68,22 @@ ALLOWLIST = ROOT / "tools/docs-allowlist.json"
 
 FACT = re.compile(r"<!--fact:[a-z0-9.-]+-->.*?<!--/fact-->", re.S)
 FENCE = re.compile(r"^(```|~~~).*?^\1\s*$", re.S | re.M)
-DECKPILOT_VERSION = re.compile(
-    r"DeckPilot\w*(?:'s)?\s+(?:(?:version|release|wersj[aięą]|wydani[eua])\s+)?v?(\d+\.\d+\.\d+)\b")
-PLUGIN_API = re.compile(r"(?:plugin API|API wtyczek|API level|poziom(?:ie|u)? API(?: wtyczek)?)\s+(\d+\.\d+)\b")
-CURRENT = re.compile(r"\b(current|currently|latest|today|now|bieżąc\w*|obecn\w*|najnowsz\w*|aktualn\w*|dziś|teraz)\b")
+# A DeckPilot version: right after the name or after up to four words that
+# describe a release ("DeckPilot's current release is 0.21.0", "DeckPilota w
+# obecnej wersji 0.22.1"); not after a verb ("DeckPilot bundles 0.2.0" of a
+# plugin).
+RELEASE_WORDS = (r"(?:the|its|a|is|was|now|currently|current|latest|newest|stable|public|first|release|version|"
+                 r"w|to|jest|obecn\w*|aktualn\w*|najnowsz\w*|bieżąc\w*|stabiln\w*|wersj\w*|wydani\w*)")
+DECKPILOT_VERSION = re.compile(rf"DeckPilot\w*(?:'s)?(?:\s+{RELEASE_WORDS}){{0,4}}\s+v?(\d+\.\d+\.\d+)\b", re.I)
+PLUGIN_API = re.compile(r"(?:plugin API|API wtyczek|API level|poziom(?:ie|u)? API(?: wtyczek)?)\s+(\d+\.\d+)\b", re.I)
+# The upper end of a range of levels ("plugin API 1.0 to 1.9").
+API_RANGE = re.compile(r"(?:plugin API|API wtyczek)\s+(?:od\s+)?\d+\.\d+\s+(?:to|do|through|–|-)\s+(\d+\.\d+)\b", re.I)
+# Words that make a literal version a claim about the present. Matched
+# without regard to case: "Currently", "Latest:".
+CURRENT = re.compile(r"\b(current|currently|latest|newest|today|now|bieżąc\w*|obecn\w*|najnowsz\w*|aktualn\w*|"
+                     r"dziś|dzisiaj|teraz)\b", re.I)
+# A range a crate or a DeckPilot implements, in the present tense.
+IMPLEMENTS = re.compile(r"\b(implements|supports|implementuje|obsługuje)\b", re.I)
 PLUGIN_VERSION = re.compile(r"`?(deckpilot\.[a-z][a-z0-9-]*)`?\s+v?(\d+\.\d+\.\d+)\b")
 UNRELEASED = re.compile(r"unreleased|not released|held|planned|nie wydan|niewydan|wstrzyman|planowan", re.I)
 OFFICIAL_ID = re.compile(r"deckpilot\.[a-z][a-z0-9-]*")
@@ -112,6 +124,15 @@ def pin_problems(deckpilot, e=None):
     if api != e["DECKPILOT_PLUGIN_API"]:
         problems.append(f"tools/deckpilot.env: DECKPILOT_PLUGIN_API={e['DECKPILOT_PLUGIN_API']}, but the pinned DeckPilot "
                         f"{e['DECKPILOT_COMMIT'][:12]} provides {api} ({SYNC.SERVICE} PLUGIN_API)")
+    sdk = deckpilot / SYNC.SDK_LIB
+    try:
+        latest = SYNC.sdk_latest_api(sdk.read_text(encoding="utf-8")) if sdk.is_file() else f"? (no {SYNC.SDK_LIB})"
+    except SYNC.Problem as err:
+        latest = f"? ({err})"
+    recorded = SYNC.load(SYNC.DATA).get("sdkLatestApi")
+    if latest != recorded:
+        problems.append(f"{SYNC.rel(SYNC.DATA)}: sdkLatestApi is {recorded}, but the pinned DeckPilot's plugin SDK "
+                        f"has LATEST_API_LEVEL {latest}: run tools/sync-docs.py deckpilot-releases")
     return problems
 
 
@@ -207,7 +228,12 @@ def prose_findings(files=None, released=None):
         for line, unit in units(text):
             plain = re.sub(r"`[^`]*`|\*\*[^*]*\*\*", "", unit)
             versions = DECKPILOT_VERSION.findall(unit)
-            apis = PLUGIN_API.findall(unit)
+            ranges = API_RANGE.findall(unit)
+            apis = PLUGIN_API.findall(unit) + ranges
+            # "implements plugin API 1.0 to 1.9": the top of what it
+            # implements today is a fact (sdk.latest-api, pin.api).
+            if ranges and IMPLEMENTS.search(plain) and "§" not in unit:
+                out.append((f, line, "current-claim", unit.strip()))
             # A unit with a fact states the current value through it; a
             # literal beside it is history ("0.7.0 was the first").
             if (versions or apis) and CURRENT.search(plain) and "§" not in unit:

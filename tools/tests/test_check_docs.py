@@ -60,6 +60,23 @@ case("current claim: in a table row", lambda: rules("| Fact | Today |\n| --- | -
 case("current claim: through a fact", lambda: rules(
     "DeckPilot 0.7.0 was the first; <!--fact:deckpilot.current-->0.22.1<!--/fact--> is the current release.\n"), [])
 case("current claim: history without 'current'", lambda: rules("DeckPilot 0.8.0 first provides plugin API 1.3.\n"), [])
+case("current claim: 'Currently' at the start of a sentence",
+     lambda: rules("Currently DeckPilot 0.10.0 provides plugin API 1.9.\n"), ["current-claim"])
+case("current claim: 'Latest:' as a label", lambda: rules("Latest: DeckPilot 0.21.0.\n"), ["current-claim"])
+case("current claim: words between DeckPilot and the version",
+     lambda: rules("DeckPilot's current release is 0.21.0.\n"), ["current-claim"])
+case("current claim: 'newest'", lambda: rules("Install DeckPilot 0.22.0, the newest release.\n"), ["current-claim"])
+case("current claim: Polish 'najnowsze' and words between",
+     lambda: rules("Najnowsze wydanie to DeckPilot w wersji 0.21.0.\n"), ["current-claim"])
+case("current claim: a verb between DeckPilot and a plugin's version is not a DeckPilot version",
+     lambda: rules("The newest files DeckPilot bundles 0.2.0 of.\n"), [])
+case("current claim: a literal range an SDK implements",
+     lambda: rules("The crate implements plugin API 1.0 to 1.9 and guest ABI 1.\n"), ["current-claim"])
+case("current claim: a Polish range", lambda: rules("Crate implementuje API wtyczek od 1.0 do 1.9.\n"), ["current-claim"])
+case("current claim: a range whose top is a fact",
+     lambda: rules("The crate implements plugin API 1.0 to <!--fact:sdk.latest-api-->1.15<!--/fact-->.\n"), [])
+case("current claim: a range in history", lambda: rules("DeckPilot 0.10.0 had plugin API 1.0 to 1.9.\n"), [])
+case("above pin: the top of a range", lambda: rules(f"Plugin API 1.0 to {ABOVE_API} came later.\n"), ["above-pin"])
 case("current claim: a word in code is not a claim", lambda: rules("Plugin API 1.1 adds `Context::now`.\n"), [])
 case("current claim: in a fenced block", lambda: rules("```text\nDeckPilot 0.10.0 is the current release\n```\n"), [])
 
@@ -124,12 +141,24 @@ if (deckpilot / ".git").exists():
     case("pin: another plugin API", lambda: len(C.pin_problems(deckpilot, {**env, "DECKPILOT_PLUGIN_API": "1.2"})), 1)
     case("pin: another commit than the checkout",
          lambda: C.pin_problems(deckpilot, {**env, "DECKPILOT_COMMIT": "0" * 40}), lambda p: "fetch-deckpilot" in p[0])
+
+    def stale_sdk():
+        data = C.SYNC.load(C.SYNC.DATA)
+        stale = write("deckpilot.json", C.SYNC.dump({**data, "sdkLatestApi": "1.9"}))
+        real, C.SYNC.DATA = C.SYNC.DATA, ROOT / stale
+        try:
+            return C.pin_problems(deckpilot)
+        finally:
+            C.SYNC.DATA = real
+
+    case("pin: deckpilot.json with another SDK level than the pinned SDK's", stale_sdk,
+         lambda p: len(p) == 1 and "LATEST_API_LEVEL" in p[0])
     case("shipped: every release the pinned DeckPilot bundles has a record",
          lambda: C.shipped_problems(deckpilot, C.SYNC.load(C.SYNC.OFFICIAL_RELEASES)), [])
     case("shipped: a missing record",
          lambda: len(C.shipped_problems(deckpilot, {"releases": []})) > 0, True)
 else:
-    skipped += 6
+    skipped += 7
     print("skip pin and shipped cases: no .work/deckpilot (tools/official.sh fetch-deckpilot)")
 
 shutil.rmtree(WORK, ignore_errors=True)

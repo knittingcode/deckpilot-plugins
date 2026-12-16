@@ -66,6 +66,12 @@
       "rule": "current-claim",
       "text": "| 0.1.1 | DeckPilot 0.10.0 | Rebuilt with the current plugin SDK",
       "reason": "version history: the SDK that was current for that release"
+    },
+    {
+      "file": "first-party/markets/README.md",
+      "rule": "current-claim",
+      "text": "A key bound to **Exchange rate** shows the pair's newest reference rate",
+      "reason": "'newest' is the exchange rate's; plugin API 1.2 is the level the plugin needs, not a claim about the current DeckPilot"
     }
   ]
 }
