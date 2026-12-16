@@ -7,7 +7,7 @@ order: 14
 
 Plugin authors do not sign anything. There is no author key, no certificate to buy and no signature file in a package. What is signed is the registry: a small set of static documents that pin every published package by its sha256 and size. This page explains who signs what and what a DeckPilot client verifies before it installs a plugin.
 
-> **Status:** The production registry at `https://knittingcode.github.io/deckpilot-plugins/v1/` is signed with key set 1: two offline root keys with a threshold of 1 of 2, and separate index and timestamp keys. The timestamp is re-signed daily. The root public keys are in [`keys/roots.json`](https://github.com/knittingcode/deckpilot-plugins/blob/main/keys/roots.json) of the registry repository, with the key ids `131875735F6B6F06` and `9D7D888C7D407086`. DeckPilot 0.7.0, the first release with plugin support, and every later release up to the current 0.10.0 have them built in.
+> **Status:** The production registry at `https://knittingcode.github.io/deckpilot-plugins/v1/` is signed with key set 1: two offline root keys with a threshold of 1 of 2, and separate index and timestamp keys. The timestamp is re-signed daily. The root public keys are in [`keys/roots.json`](https://github.com/knittingcode/deckpilot-plugins/blob/main/keys/roots.json) of the registry repository, with the key ids `131875735F6B6F06` and `9D7D888C7D407086`. DeckPilot 0.7.0, the first release with plugin support, and every later release up to the current <!--fact:deckpilot.current-->0.22.1<!--/fact--> have them built in.
 
 ## What an author provides
 

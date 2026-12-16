@@ -82,8 +82,8 @@ None of the five is `held` for its privileged kinds any more (2026-11-21,
 owner-authorized, after the security review of DeckPilot's
 `docs/marketplace/publisher-review-request.md` opened the gate here and in
 DeckPilot for exactly `privileged-policy.json`). `deckpilot.projects` was
-held ahead of the pin while its 0.3.0 needed plugin API 1.13 (below); the
-pin now provides 1.13, its policy entry and reviewed files, so it is
+held ahead of the pin while its 0.3.0 needed plugin API 1.13 (below); a
+later pin provided 1.13, its policy entry and reviewed files, so it was
 released like the others. Each of the
 other four is a released plugin, so `package --first-party` packages it, `sign-test` signs it with
 throwaway keys and `official-release.yml` accepts its tag
