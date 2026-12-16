@@ -16,7 +16,7 @@ Wtyczka ma kilka numerów wersji, a każdy odpowiada na inne pytanie: na któryc
 | SDK dla Rusta | `deckpilot-plugin-sdk` 0.1.0, nieopublikowany w crates.io |
 | SDK dla JavaScriptu | Wyłącznie deklaracje typów; nie pozwala zbudować ani uruchomić wtyczki |
 | Rejestr | Działa pod adresem `https://knittingcode.github.io/deckpilot-plugins/v1/`, podpisany produkcyjnym zestawem kluczy 1. Publikuje własne wtyczki DeckPilota; nie jest jeszcze otwarty dla innych wydawców |
-| Wtyczki dołączone do aplikacji | <!--fact:bundled.names.pl-->Docker, Git, GitHub, GitLab, Jira, Efekty klawiszy, Notifications, Projekty, Skrypty, Przepływy pracy i Obszar roboczy<!--/fact--> (<!--fact:bundled.ids.pl-->`deckpilot.docker`, `deckpilot.git`, `deckpilot.github`, `deckpilot.gitlab`, `deckpilot.jira`, `deckpilot.key-effects`, `deckpilot.notifications`, `deckpilot.projects`, `deckpilot.scripts`, `deckpilot.workflows` i `deckpilot.workspace`<!--/fact-->) to własne wtyczki DeckPilota dołączone do aplikacji. Te bez uprzywilejowanego uprawnienia mogą być też wymienione w rejestrze, a DeckPilot <!--fact:registry.min-host-->0.11.0<!--/fact--> i nowsze aktualizują je wtedy z niego, wyłącznie jako wydania podpisane kluczami wydawcy DeckPilota; [katalog wtyczek](../../plugins/) pokazuje, które są wymienione |
+| Wtyczki dołączone do aplikacji | <!--fact:bundled.names.pl-->Docker, Git, GitHub, GitLab, Jira, Efekty klawiszy, Powiadomienia, Projekty, Skrypty, Przepływy pracy i Obszar roboczy<!--/fact--> (<!--fact:bundled.ids.pl-->`deckpilot.docker`, `deckpilot.git`, `deckpilot.github`, `deckpilot.gitlab`, `deckpilot.jira`, `deckpilot.key-effects`, `deckpilot.notifications`, `deckpilot.projects`, `deckpilot.scripts`, `deckpilot.workflows` i `deckpilot.workspace`<!--/fact-->) to własne wtyczki DeckPilota dołączone do aplikacji. Te bez uprzywilejowanego uprawnienia mogą być też wymienione w rejestrze, a DeckPilot <!--fact:registry.min-host-->0.11.0<!--/fact--> i nowsze aktualizują je wtedy z niego, wyłącznie jako wydania podpisane kluczami wydawcy DeckPilota; [katalog wtyczek](../../plugins/) pokazuje, które są wymienione |
 
 API wtyczek 1.x (<!--fact:deckpilot.current.api-->1.15<!--/fact--> w DeckPilocie <!--fact:deckpilot.current-->0.22.1<!--/fact-->), ABI gościa 1 i wersja manifestu 1 są tym, co implementuje DeckPilot.
 
@@ -101,7 +101,7 @@ API wtyczek 1.9 to podstawa, na której DeckPilot 0.10.0 przeniósł Gita, Docke
 
 Jedynym dodatkiem 1.9 dostępnym dla każdego wydawcy jest uprawnienie `profile` (`Context::profile`: nazwa aktywnego profilu oraz, z `project`, aktywny projekt); zobacz [Uprawnienia](../permissions/). Wtyczka zewnętrzna, która z niego nie korzysta, nie ma powodu deklarować `^1.9`.
 
-Pełne reguły są w [dokumentacji uprawnień](https://github.com/knittingcode/deckpilot/blob/main/docs/marketplace/sdk/permissions.md#plugin-api-19-first-party-bundled-plugins-only) DeckPilota.
+Pełne reguły są w <!--fact:link.permissions-19.pl-->[dokumentacji uprawnień](https://github.com/knittingcode/deckpilot/blob/v0.22.1/docs/marketplace/sdk/permissions.md#plugin-api-19-first-party-bundled-plugins-only)<!--/fact--> DeckPilota.
 
 ### `engines.sdk`
 

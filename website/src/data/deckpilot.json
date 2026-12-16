@@ -121,6 +121,7 @@
       "prerelease": false
     }
   ],
+  "sdkLatestApi": "1.15",
   "bundled": [
     {
       "id": "deckpilot.docker",
@@ -168,7 +169,7 @@
       "id": "deckpilot.notifications",
       "name": {
         "en": "Notifications",
-        "pl": "Notifications"
+        "pl": "Powiadomienia"
       }
     },
     {

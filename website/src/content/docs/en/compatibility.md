@@ -101,7 +101,7 @@ Plugin API 1.9 is the platform on which DeckPilot 0.10.0 moved Git, Docker, Work
 
 The one 1.9 addition open to every publisher is the `profile` permission (`Context::profile`: the active profile's name and, with `project`, the active project); see [Permissions](../permissions/). A third-party plugin that does not use it has no reason to declare `^1.9`.
 
-The full rules are in DeckPilot's [permissions reference](https://github.com/knittingcode/deckpilot/blob/main/docs/marketplace/sdk/permissions.md#plugin-api-19-first-party-bundled-plugins-only).
+The full rules are in DeckPilot's <!--fact:link.permissions-19.en-->[permissions reference](https://github.com/knittingcode/deckpilot/blob/v0.22.1/docs/marketplace/sdk/permissions.md#plugin-api-19-first-party-bundled-plugins-only)<!--/fact-->.
 
 ### `engines.sdk`
 

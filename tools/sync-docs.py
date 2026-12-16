@@ -70,6 +70,7 @@ SERVICE = "apps/agent/src/plugins/service.rs"
 # PLUGIN_API constant in the source but ship without it). History, fixed.
 FIRST_PLUGIN_RELEASE = "0.7.0"
 MANIFEST_CRATE = "crates/deckpilot-plugin-manifest/src"
+SDK_LIB = "plugins/runtime/guest/plugin-sdk/src/lib.rs"
 
 
 def _module(name, path):
@@ -167,6 +168,26 @@ def plugin_api(gitdir, tag):
     return found.pop()
 
 
+def sdk_latest_api(text):
+    """The plugin SDK's LATEST_API_LEVEL as `MAJOR.MINOR` from its lib.rs:
+    a literal or another `ApiLevel` constant of the same file."""
+    def level(name, seen=()):
+        if name in seen:
+            raise Problem(f"{SDK_LIB}: {name} is defined in terms of itself")
+        m = re.search(rf"^\s*pub const {name}: ApiLevel =\s*([^;]+);", text, re.M)
+        if not m:
+            raise Problem(f"{SDK_LIB}: no {name}")
+        expr = " ".join(m.group(1).split())
+        lit = re.fullmatch(r"ApiLevel(?:::new\((\d+), (\d+)\)| \{ major: (\d+), minor: (\d+),? \})", expr)
+        if lit:
+            a, b = [g for g in lit.groups() if g is not None]
+            return f"{a}.{b}"
+        if re.fullmatch(r"[A-Z0-9_]+", expr):
+            return level(expr, seen + (name,))
+        raise Problem(f"{SDK_LIB}: {name} = {expr}: neither a literal nor a constant")
+    return level("LATEST_API_LEVEL")
+
+
 def history(args):
     """A git dir with DeckPilot's release tags (blobs fetched on demand)."""
     if args.git:
@@ -216,8 +237,12 @@ def cmd_deckpilot_releases(args):
     gitdir = history(args)
     releases = deckpilot_releases(gitdir, gh_json(f"repos/{e['DECKPILOT_REPOSITORY']}/releases?per_page=100"),
                                   e["DECKPILOT_VERSION"])
+    sdk = git(gitdir, "show", f"v{e['DECKPILOT_VERSION']}:{SDK_LIB}", check=False)
+    if sdk is None:
+        raise Problem(f"v{e['DECKPILOT_VERSION']}: no {SDK_LIB}")
     data = load(DATA) if DATA.is_file() else {}
     data["releases"] = releases
+    data["sdkLatestApi"] = sdk_latest_api(sdk)
     DATA.write_text(dump(derived(data)), encoding="utf-8")
     print(f"wrote {rel(DATA)}: {len(releases)} DeckPilot release(s) with a plugin host, up to the pin {e['DECKPILOT_VERSION']}")
     return 0
@@ -350,6 +375,14 @@ def lookup(texts, key):
     return node if isinstance(node, str) else None
 
 
+# Polish names for bundled plugins whose manifest has a literal name and no
+# Polish locale. DeckPilot's Polish interface then shows the English name;
+# the Polish documentation uses the word DeckPilot's own Polish interface
+# uses for the same feature (apps/desktop/src/i18n/locales/pl/notifications.json,
+# "title"). A Polish locale in the plugin, once it has one, takes precedence.
+PL_NAMES = {"deckpilot.notifications": "Powiadomienia"}
+
+
 def official_names():
     """id -> {en, pl}: the bundled plugins' names (manifest, locales)."""
     policy = ENTRY.official_policy(ROOT / "official")
@@ -367,6 +400,8 @@ def official_names():
                 locale = base / "locales" / f"{lang}.json"
                 texts = load(locale) if locale.is_file() else {}
                 name = lookup(texts, name[2:]) or (lookup(load(base / "locales/en.json"), name[2:]) if lang != "en" else None)
+            elif lang == "pl":
+                name = PL_NAMES.get(pid, name)
             if not name:
                 raise Problem(f"{pid}: no {lang} name")
             names[lang] = name
@@ -384,6 +419,9 @@ def derived(data):
         "repository": e["DECKPILOT_REPOSITORY"],
         "pin": {"version": e["DECKPILOT_VERSION"], "pluginApi": e["DECKPILOT_PLUGIN_API"]},
         "releases": data.get("releases", []),
+        # The plugin SDK's LATEST_API_LEVEL at the pinned release's tag
+        # (deckpilot-releases).
+        "sdkLatestApi": data.get("sdkLatestApi", ""),
         "bundled": [{"id": pid, "name": names[pid]} for pid in sorted(names)],
         "registryMinHost": ENTRY.OFFICIAL_REGISTRY_MIN_HOST,
     }
@@ -440,6 +478,8 @@ def facts(data):
     names = {b["id"]: b["name"] for b in data["bundled"]}
     privileged = sorted({p["id"] for p in load(ROOT / "official/privileged-policy.json")["plugins"]})
     bundled_only = sorted(set(names) & ENTRY.BUNDLED_ONLY_IDS)
+    permissions = (f"https://github.com/{e['DECKPILOT_REPOSITORY']}/blob/v{e['DECKPILOT_VERSION']}"
+                   "/docs/marketplace/sdk/permissions.md")
     first = min((r for r in data["releases"] if not r["prerelease"]), key=lambda r: semver(r["version"]))
     out = {
         "deckpilot.current": cur["version"],
@@ -451,6 +491,13 @@ def facts(data):
         "deckpilot.first.date": first["date"],
         "pin.version": e["DECKPILOT_VERSION"],
         "pin.api": e["DECKPILOT_PLUGIN_API"],
+        "pin.vlink": f"[v{e['DECKPILOT_VERSION']}]({APP_RELEASE.format(version=e['DECKPILOT_VERSION'])})",
+        "sdk.latest-api": data["sdkLatestApi"],
+        # The permissions reference as of the pinned release: on main it may
+        # already describe levels no release provides. A whole link, since a
+        # fact's markers cannot sit inside a link's destination.
+        "link.permissions-19.en": f"[permissions reference]({permissions}#plugin-api-19-first-party-bundled-plugins-only)",
+        "link.permissions-19.pl": f"[dokumentacji uprawnień]({permissions}#plugin-api-19-first-party-bundled-plugins-only)",
         "registry.min-host": ENTRY.OFFICIAL_REGISTRY_MIN_HOST,
         "bundled.count": str(len(names)),
         "bundled.ids": join([f"`{pid}`" for pid in sorted(names)], "en"),
@@ -502,6 +549,8 @@ def data_problems(data):
         seen.add(v)
         if semver(v) > semver(pin):
             problems.append(f"{rel(DATA)}: {v} is above the pin {pin}")
+    if not API.fullmatch(data.get("sdkLatestApi", "")):
+        problems.append(f"{rel(DATA)}: no sdkLatestApi: run tools/sync-docs.py deckpilot-releases")
     versions = [r.get("version") for r in data.get("releases", [])]
     if versions != sorted(versions, key=semver, reverse=True):
         problems.append(f"{rel(DATA)}: releases are not newest first")

@@ -144,6 +144,32 @@ case("deckpilot.json: the pinned release with another plugin API",
      data_case(lambda d: d["releases"][0].update(pluginApi="1.2"), "tools/deckpilot.env says"))
 case("deckpilot.json: a stale bundled list",
      data_case(lambda d: d["bundled"].pop(), "out of date"))
+case("deckpilot.json: no SDK level",
+     data_case(lambda d: d.update(sdkLatestApi=""), "no sdkLatestApi"))
+case("deckpilot.json: a Polish name the plugin has no locale for comes from PL_NAMES",
+     expect(lambda: {b["id"]: b["name"]["pl"] for b in S.load(S.DATA)["bundled"]}["deckpilot.notifications"],
+            "Powiadomienia"))
+case("facts: the permissions reference is pinned to the release, not main",
+     expect(lambda: f"/blob/v{S.env()['DECKPILOT_VERSION']}/docs/marketplace/sdk/permissions.md#" in
+            S.facts(S.derived(S.load(S.DATA)))["link.permissions-19.en"], True))
+
+# The SDK's LATEST_API_LEVEL.
+SDK = """
+pub const LATEST_API_LEVEL: ApiLevel = KEY_EFFECTS_API_LEVEL;
+pub const KEY_EFFECTS_API_LEVEL: ApiLevel = ApiLevel {
+    major: 1,
+    minor: 15,
+};
+pub const DIALOGS_API_LEVEL: ApiLevel = ApiLevel::new(1, 5);
+"""
+case("sdk: LATEST_API_LEVEL through another constant", expect(lambda: S.sdk_latest_api(SDK), "1.15"))
+case("sdk: a literal LATEST_API_LEVEL",
+     expect(lambda: S.sdk_latest_api("pub const LATEST_API_LEVEL: ApiLevel = ApiLevel::new(1, 9);"), "1.9"))
+case("sdk: a constant that is not defined",
+     lambda: S.sdk_latest_api("pub const LATEST_API_LEVEL: ApiLevel = NOPE;"), "no NOPE")
+case("sdk: no LATEST_API_LEVEL", lambda: S.sdk_latest_api("fn main() {}"), "no LATEST_API_LEVEL")
+case("sdk: a cycle", lambda: S.sdk_latest_api(
+    "pub const LATEST_API_LEVEL: ApiLevel = A;\npub const A: ApiLevel = LATEST_API_LEVEL;"), "in terms of itself")
 
 
 # DeckPilot tags: version and PLUGIN_API read with git.
