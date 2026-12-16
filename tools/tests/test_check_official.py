@@ -63,6 +63,11 @@ PROJECTS_REVIEWED_VERSIONS = [p["version"] for p in json.loads((ROOT / "official
                               if p["id"] == "deckpilot.projects"]
 PROJECTS_RELEASED_VERSION = min(PROJECTS_REVIEWED_VERSIONS, key=lambda v: tuple(int(x) for x in v.split(".")))
 PROJECTS_PREVIOUS_VERSION = "0.2.0"
+# The committed source: 0.3.1, the dependency-only rebuild of the bundled
+# 0.3.0 (the same manifest but `version`; the policy reviews both). The
+# cases of the 1.13 lane hold the source ahead again, whatever its patch.
+PROJECTS_VERSION = json.loads((ROOT / "official" / PROJECTS / "manifest.json").read_text())["version"]
+PV_RE = re.escape(PROJECTS_VERSION)
 SOURCES_1_12 = ("host:project.repositories", "host:project.repository")
 # What 0.3.0 adds at plugin API 1.13 (check-official.py AHEAD_ADDITIONS):
 # the action, its error codes, `open` on `resources` with a new
@@ -213,7 +218,12 @@ def pin_api(extra):
     --plugin-api of `extra`, else the committed pin's."""
     apis = [extra[i + 1] for i, a in enumerate(extra[:-1]) if a == "--plugin-api"]
     return tuple(int(x) for x in (apis[-1] if apis else ENV["DECKPILOT_PLUGIN_API"]).split("."))
-SCRIPTS_REVIEWED = REVIEWED_DIR / "deckpilot.scripts-0.1.0"
+# The reviewed files of the committed deckpilot.scripts version (0.1.1, the
+# dependency-only rebuild of the bundled 0.1.0), as the stand-in keeps them.
+SCRIPTS_VERSION = json.loads((ROOT / "official" / SCRIPTS / "manifest.json").read_text())["version"]
+SCRIPTS_REVIEWED = REVIEWED_DIR / f"deckpilot.scripts-{SCRIPTS_VERSION}"
+# A version after it that nothing reviewed.
+SCRIPTS_NEXT = "0.1.{}".format(int(SCRIPTS_VERSION.split(".")[2]) + 1)
 
 
 def deckpilot_of(tmp):
@@ -346,9 +356,9 @@ else:
 hm = json.loads((ROOT / "official" / H / "manifest.json").read_text())
 case("--list marks a held plugin", hold(H), True,
      rf"(?m)^{re.escape(H)} deckpilot\.{re.escape(H)} {re.escape(hm['version'])} \S+ held$", extra=["--list"])
-case("--list marks the reviewed plugins released, projects 0.3.0 among them", lambda r: None, True,
+case(f"--list marks the reviewed plugins released, projects {PROJECTS_VERSION} among them", lambda r: None, True,
      "(?s)" + "".join(rf"(?=.*(?m:^{re.escape(x['path'])} {re.escape(x['id'])} \S+ \S+ plugin$))" for x in RELEASED_PRIVILEGED)
-     + r"(?=.*(?m:^projects deckpilot\.projects 0\.3\.0 \S+ plugin$))",
+     + rf"(?=.*(?m:^projects deckpilot\.projects {PV_RE} \S+ plugin$))",
      extra=["--list"])
 case("check prints every held plugin with its reason", hold(*PRIVILEGED), True,
      "(?s)" + "".join(rf"(?=.*held: {re.escape(x['id'])} \S+: {re.escape(HELD_REASON)})" for x in REVIEWED))
@@ -768,11 +778,12 @@ case("held ahead at 1.14: the 1.12 variables are not its additions",
      deckpilot=lambda dp: (shutil.copytree(ROOT / "official" / FIXTURE, dp / "plugins/first-party/contracts/deckpilot.scripts"),
                            edit_json(dp / "plugins/first-party/contracts/deckpilot.scripts/manifest.json",
                                      lambda m: m.update(id="deckpilot.scripts"))))
-# The privileged policy is the pin's: it reviews the bundled 0.1.1 and
-# 0.2.0, one entry per version (DeckPilot's P8 changed both copies).
-if PROJECTS_REVIEWED_VERSIONS == ["0.1.1", "0.2.0", "0.3.0"]:
+# The privileged policy is the pin's: it reviews 0.1.1, 0.2.0, the bundled
+# 0.3.0 and its dependency-only rebuild 0.3.1, one entry per version
+# (DeckPilot's P8 changed both copies).
+if PROJECTS_REVIEWED_VERSIONS == ["0.1.1", "0.2.0", "0.3.0", "0.3.1"]:
     passed += 1
-    print("ok   the privileged policy reviews deckpilot.projects 0.1.1, 0.2.0 and 0.3.0")
+    print("ok   the privileged policy reviews deckpilot.projects 0.1.1, 0.2.0, 0.3.0 and 0.3.1")
 else:
     failed += 1
     print(f"FAIL the privileged policy reviews deckpilot.projects {PROJECTS_REVIEWED_VERSIONS}")
@@ -812,14 +823,15 @@ def projects_0_3_0_entry():
     return {"id": "deckpilot.projects", "version": "0.3.0", "permissions": _pm["permissions"], "constructs": constructs}
 
 
-_entry = [p for p in json.loads((ROOT / "official/privileged-policy.json").read_text())["plugins"]
-          if p["id"] == "deckpilot.projects" and p["version"] == "0.3.0"]
-if _entry and _rules.strict_equal(_entry[0], projects_0_3_0_entry()):
-    passed += 1
-    print("ok   the policy's 0.3.0 entry is 0.2.0's constructs with 0.3.0's exact permissions")
-else:
-    failed += 1
-    print(f"FAIL the policy's 0.3.0 entry is {_entry}")
+for _version in ("0.3.0", "0.3.1"):
+    _entry = [p for p in json.loads((ROOT / "official/privileged-policy.json").read_text())["plugins"]
+              if p["id"] == "deckpilot.projects" and p["version"] == _version]
+    if _entry and _rules.strict_equal(_entry[0], dict(projects_0_3_0_entry(), version=_version)):
+        passed += 1
+        print(f"ok   the policy's {_version} entry is 0.2.0's constructs with 0.3.0's exact permissions")
+    else:
+        failed += 1
+        print(f"FAIL the policy's {_version} entry is {_entry}")
 
 
 def rehold_1_13(root):
@@ -854,13 +866,13 @@ def resources_permission(fn):
 
 NO_DP = dict(deckpilot=lambda dp: None)
 case13("projects 0.3.0 held ahead: compared with the 0.2.0 contract, the 1.13 additions accepted", lambda r: None, True,
-     r"(?s)(?=.*held: deckpilot\.projects 0\.3\.0: )" + ok_tree[4:], **NO_DP)
+     rf"(?s)(?=.*held: deckpilot\.projects {PV_RE}: )" + ok_tree[4:], **NO_DP)
 # As at the pin of #114: DeckPilot bundled 0.2.0 and kept the reviewed
 # 0.3.0 files. Held ahead, 0.3.0 is compared with both: the 0.2.0 contract
 # (only the 1.13 additions) and its own reviewed files exactly.
 def reviewed_0_3_0(edit=None):
     def make(dp):
-        dst = dp / REVIEWED_DIR / "deckpilot.projects-0.3.0"
+        dst = dp / REVIEWED_DIR / f"deckpilot.projects-{PROJECTS_VERSION}"
         dst.mkdir(parents=True)
         for name in ("manifest.json", "LICENSE"):
             shutil.copy(ROOT / "official" / PROJECTS / name, dst / name)
@@ -872,7 +884,7 @@ def reviewed_0_3_0(edit=None):
 
 
 case13("projects 0.3.0 held ahead with its reviewed files at the pin: both comparisons pass", lambda r: None, True,
-       r"(?s)(?=.*held: deckpilot\.projects 0\.3\.0: )" + ok_tree[4:], deckpilot=reviewed_0_3_0())
+       rf"(?s)(?=.*held: deckpilot\.projects {PV_RE}: )" + ok_tree[4:], deckpilot=reviewed_0_3_0())
 case13("projects 0.3.0 held ahead with its reviewed files at the pin: they are compared exactly", lambda r: None, False,
        r"official/projects/locales/en\.json differs from DeckPilot's",
        deckpilot=reviewed_0_3_0(lambda d: d["permissions"].update(resourcesOpen="Other")))
@@ -1010,16 +1022,16 @@ case("projects 0.3.0 released: the 0.2.0 contract of an older pin refuses it", l
 case("projects 0.3.0 released: reviewed files of its version still come first",
      lambda r: None, False, r"locales/en\.json differs from DeckPilot's",
      deckpilot=lambda dp: (shutil.copytree(dp / "plugins/first-party/contracts/deckpilot.projects",
-                                           dp / REVIEWED_DIR / "deckpilot.projects-0.3.0"),
-                           edit_json(dp / REVIEWED_DIR / "deckpilot.projects-0.3.0/locales/en.json",
+                                           dp / REVIEWED_DIR / f"deckpilot.projects-{PROJECTS_VERSION}"),
+                           edit_json(dp / REVIEWED_DIR / f"deckpilot.projects-{PROJECTS_VERSION}/locales/en.json",
                                      lambda d: d["permissions"].update(resourcesOpen="Other"))))
 case("projects 0.3.0 released: the contract is compared exactly",
      then(projects_locale("en.json", lambda d: d["permissions"].update(resourcesOpen="Other")), reviewed_sources_again),
      False, r"locales/en\.json differs from DeckPilot's", **NO_DP)
 case("projects 0.3.0 released: without its policy entry it is refused",
      lambda r: edit_json(r / "privileged-policy.json", lambda d: d.update(plugins=[
-         p for p in d["plugins"] if not (p["id"] == "deckpilot.projects" and p["version"] == "0.3.0")])),
-     False, r"not 0\.3\.0", extra=["--release", "deckpilot.projects"])
+         p for p in d["plugins"] if not (p["id"] == "deckpilot.projects" and p["version"] == PROJECTS_VERSION)])),
+     False, rf"not {PV_RE}", extra=["--release", "deckpilot.projects"])
 case("projects 0.3.0 released: a pin below 1.13 refuses it", lambda r: None, False, r"not satisfied",
      extra=["--plugin-api", "1.12"])
 
@@ -1193,7 +1205,10 @@ case("key-effects 0.1.0 released: a privileged kind still needs its entry",
 # (publisher/reviewed/deckpilot.scripts-0.1.0/, #576) with its reviewed C
 # code (vendored-c.json); there is no contract until DeckPilot's
 # bundled.json carries the release. The source is those files exactly and
-# its entry exactly.
+# its entry exactly. The committed source is now 0.1.1, the dependency-only
+# rebuild of 0.1.0 (the same files but `version`), which the pin reviews with
+# its own entry and files (publisher/reviewed/deckpilot.scripts-0.1.1/); the
+# cases below run on the committed version (SCRIPTS_VERSION).
 def scripts(fn):
     return manifest(fn, SCRIPTS)
 
@@ -1201,7 +1216,7 @@ def scripts(fn):
 case("scripts 0.1.0 released: compared with the files DeckPilot reviewed for it", lambda r: None, True,
      r"(?s)^(?!.*official/scripts: held).*member\(s\) checked", extra=["--release", "deckpilot.scripts"], **NO_DP)
 case("scripts 0.1.0 released: --list marks it a plugin", lambda r: None, True,
-     r"(?m)^scripts deckpilot\.scripts 0\.1\.0 deckpilot-scripts plugin$", extra=["--list"])
+     rf"(?m)^scripts deckpilot\.scripts {re.escape(SCRIPTS_VERSION)} deckpilot-scripts plugin$", extra=["--list"])
 case("scripts 0.1.0 released: --ahead no longer lists it", lambda r: None, True,
      r"^(?![\s\S]*deckpilot\.scripts)[\s\S]*deckpilot\.git-providers 1\.14", extra=["--ahead"])
 case("scripts 0.1.0 released: a pin below 1.14 refuses it", lambda r: None, False,
@@ -1222,7 +1237,7 @@ case("scripts 0.1.0 released: another LICENSE",
      r"official/scripts/LICENSE differs", **NO_DP)
 case("scripts 0.1.0 released: a manifest other than the reviewed one",
      then(scripts(lambda m: m["runtime"].update(hostCalls=8192)), reviewed_sources_again), False,
-     r"(?s)(?=.*official/scripts/manifest\.json: `runtime` differs from DeckPilot's deckpilot\.scripts-0\.1\.0)"
+     rf"(?s)(?=.*official/scripts/manifest\.json: `runtime` differs from DeckPilot's deckpilot\.scripts-{re.escape(SCRIPTS_VERSION)})"
      r"(?=.*runtime\.hostCalls .*differs from the reviewed value)", **NO_DP)
 case("scripts 0.1.0 released: its reviewed sources apply",
      lambda r: (r / SCRIPTS / "src/lib.rs").write_text((r / SCRIPTS / "src/lib.rs").read_text() + "\n"), False,
@@ -1248,7 +1263,7 @@ case("scripts 0.1.0 released: the record may come with its contract", lambda r: 
      extra=["--release", "deckpilot.scripts"],
      deckpilot=lambda dp: shutil.move(dp / SCRIPTS_REVIEWED, dp / "plugins/first-party/contracts/deckpilot.scripts"))
 case("scripts 0.1.0 released: its contract without the record is refused", lambda r: None, False,
-     r"keeps no vendored-c\.json for deckpilot\.scripts 0\.1\.0",
+     rf"keeps no vendored-c\.json for deckpilot\.scripts {re.escape(SCRIPTS_VERSION)}",
      deckpilot=lambda dp: ((dp / SCRIPTS_REVIEWED / "vendored-c.json").unlink(),
                            shutil.move(dp / SCRIPTS_REVIEWED, dp / "plugins/first-party/contracts/deckpilot.scripts")))
 
@@ -1273,7 +1288,7 @@ case("scripts 0.1.0: a reviewed crate missing from the lock",
      lambda r: None, False, r"locks rquickjs-extra as \[\]",
      deckpilot=vendored(lambda d: d["rquickjs"]["crates"].update({"rquickjs-extra": "1" * 64})))
 case("scripts 0.1.0: reviewed without a vendored-c.json is refused", lambda r: None, False,
-     r"official/scripts: the pinned DeckPilot keeps no vendored-c\.json for deckpilot\.scripts 0\.1\.0",
+     rf"official/scripts: the pinned DeckPilot keeps no vendored-c\.json for deckpilot\.scripts {re.escape(SCRIPTS_VERSION)}",
      deckpilot=lambda dp: (dp / SCRIPTS_REVIEWED / "vendored-c.json").unlink())
 LOCK_SYS = re.search(r'(?ms)^\[\[package\]\]\nname = "rquickjs-sys"\n.*?(?=^\[\[package\]\]|\Z)',
                      (ROOT / "official/Cargo.lock").read_text()).group(0)
@@ -1295,7 +1310,7 @@ case("scripts 0.1.0: a record without crates", lambda r: None, False, r"vendored
 # Held ahead again (as at the pin of DeckPilot 0.19.1, plugin API 1.13): the
 # reviewed files of its exact version are compared, another version is not.
 case("scripts held again at 1.13: compared with the files DeckPilot reviewed for it", rehold_scripts, True,
-     r"(?s)(?=.*held: deckpilot\.scripts 0\.1\.0: )(?!.*official/scripts: held ahead of the pin \(plugin API 1\.14\); "
+     rf"(?s)(?=.*held: deckpilot\.scripts {re.escape(SCRIPTS_VERSION)}: )(?!.*official/scripts: held ahead of the pin \(plugin API 1\.14\); "
      r"the pinned DeckPilot has no contract).*member\(s\) checked", extra=P13, **NO_DP)
 case("scripts held again at 1.13: a locale text other than the reviewed one",
      then(rehold_scripts, lambda r: edit_json(r / SCRIPTS / "locales/pl.json", lambda d: d.update(extra="x"))), False,
@@ -1307,12 +1322,14 @@ case("scripts held again at 1.13: not bundled, without reviewed files it is note
      r"(?s)(?=.*official/scripts: held ahead of the pin \(plugin API 1\.14\); the pinned DeckPilot has no contract)"
      r"(?=.*member\(s\) checked)", extra=P13, deckpilot=lambda dp: shutil.rmtree(dp / SCRIPTS_REVIEWED),
      patch=lambda text: text.replace('"deckpilot.projects", "deckpilot.scripts", ', '"deckpilot.projects", ', 1))
-case("scripts 0.1.0: another version needs its own reviewed sources",
-     then(scripts(lambda m: m.update(version="0.1.1")), replace(f"{SCRIPTS}/Cargo.toml", 'version = "0.1.0"', 'version = "0.1.1"')),
-     False, r"official/scripts: version '0\.1\.1', but official/reviewed-sources\.json reviewed '0\.1\.0'", **NO_DP)
-case("scripts held again at 1.13: a later version is compared with the reviewed 0.1.0 as its base",
-     then(rehold_scripts, scripts(lambda m: m.update(version="0.1.1")),
-          replace(f"{SCRIPTS}/Cargo.toml", 'version = "0.1.0"', 'version = "0.1.1"'),
+case("scripts: another version needs its own reviewed sources",
+     then(scripts(lambda m: m.update(version=SCRIPTS_NEXT)),
+          replace(f"{SCRIPTS}/Cargo.toml", f'version = "{SCRIPTS_VERSION}"', f'version = "{SCRIPTS_NEXT}"')),
+     False, rf"official/scripts: version '{re.escape(SCRIPTS_NEXT)}', but official/reviewed-sources\.json reviewed "
+     rf"'{re.escape(SCRIPTS_VERSION)}'", **NO_DP)
+case("scripts held again at 1.13: a later version is compared with its reviewed files as its base",
+     then(rehold_scripts, scripts(lambda m: m.update(version=SCRIPTS_NEXT)),
+          replace(f"{SCRIPTS}/Cargo.toml", f'version = "{SCRIPTS_VERSION}"', f'version = "{SCRIPTS_NEXT}"'),
           lambda r: edit_json(r / SCRIPTS / "locales/pl.json", lambda d: d.update(extra="x")), reviewed_sources_again),
      False, r"official/scripts/locales/pl\.json: `extra` is added, but no addition names it", extra=P13, **NO_DP)
 for what, fn, reason in [
@@ -1341,11 +1358,14 @@ for what, fn, reason in [
 _sm = json.loads((ROOT / "official" / SCRIPTS / "manifest.json").read_text())
 _se = [p for p in json.loads((ROOT / "official/privileged-policy.json").read_text())["plugins"]
        if p["id"] == "deckpilot.scripts"]
-if (len(_se) == 1 and _se[0]["version"] == _sm["version"]
-        and [(c["path"], c["what"]) for c in _se[0]["constructs"]] == _rules.privileged_usages(_sm)
+# Two entries: the bundled 0.1.0 and its dependency-only rebuild 0.1.1 (the
+# source), the same permissions and constructs.
+if ([p["version"] for p in _se] == ["0.1.0", "0.1.1"] and _se[1]["version"] == _sm["version"]
+        and _se[0]["permissions"] == _se[1]["permissions"] and _se[0]["constructs"] == _se[1]["constructs"]
+        and [(c["path"], c["what"]) for c in _se[1]["constructs"]] == _rules.privileged_usages(_sm)
         and _rules.reviewed_reasons(json.loads((ROOT / "official/privileged-policy.json").read_text()), _sm) == []):
     passed += 1
-    print("ok   the policy's deckpilot.scripts 0.1.0 entry is exactly the source's six privileged usages")
+    print("ok   the policy's deckpilot.scripts 0.1.0 and 0.1.1 entries are exactly the source's six privileged usages")
 else:
     failed += 1
     print(f"FAIL the policy's scripts entry {_se} against {_rules.privileged_usages(_sm)}")
@@ -1421,7 +1441,7 @@ case("reviewed sources: a privileged plugin not covered",
      lambda r: edit_json(r / "reviewed-sources.json", lambda d: d.update(plugins=[p for p in d["plugins"] if p["id"] != "deckpilot.docker"])),
      False, r"does not cover deckpilot.docker")
 case("reviewed sources: another version", lambda r: edit_json(r / "reviewed-sources.json",
-     lambda d: d["plugins"][0].update(version="0.1.0")), False, r"version '0.1.1', but .* reviewed '0.1.0'")
+     lambda d: d["plugins"][0].update(version="0.1.0")), False, r"version '0.1.2', but .* reviewed '0.1.0'")
 case("reviewed sources: the file missing", lambda r: (r / "reviewed-sources.json").unlink(), False, r"reviewed-sources.json")
 # The same check alone (the hygiene job: stdlib only).
 def run_alone(change):
@@ -1519,7 +1539,14 @@ def privileged_policy(fn):
 
 
 def reviewed_plugin(pid, fn):
-    return privileged_policy(lambda d: fn(next(p for p in d["plugins"] if p["id"] == pid)))
+    """Edits the policy entry of `pid` at the copy's source version (each
+    version has its own entry), else its first entry."""
+    def change(root):
+        path = next((e["path"] for e in json.loads((root / "plugins.json").read_text())["plugins"] if e["id"] == pid), None)
+        version = json.loads((root / path / "manifest.json").read_text())["version"] if path else None
+        privileged_policy(lambda d: fn(next((p for p in d["plugins"] if p["id"] == pid and p["version"] == version),
+                                            next(p for p in d["plugins"] if p["id"] == pid))))(root)
+    return change
 
 
 def projects_released(root, version=None):
@@ -1604,9 +1631,9 @@ case_open("open: a broader resource parameter",
           manifest(lambda m: m["contributes"]["actions"][0]["parameters"][0]["kind"].update(kinds=["directory", "file"]), "git"),
           False, "differs from the reviewed value")
 case_open("open: another version",
-          lambda r: (manifest(lambda m: m.update(version="0.1.2"), "workspace")(r),
-                     replace("workspace/Cargo.toml", 'version = "0.1.1"', 'version = "0.1.2"')(r)),
-          False, "covers deckpilot.workspace 0.1.1 only")
+          lambda r: (manifest(lambda m: m.update(version="0.1.3"), "workspace")(r),
+                     replace("workspace/Cargo.toml", 'version = "0.1.2"', 'version = "0.1.3"')(r)),
+          False, r"covers deckpilot.workspace 0\.1\.1, 0\.1\.2 only")
 case_open("open: a plugin the review does not cover",
           privileged_policy(lambda d: d.update(plugins=[p for p in d["plugins"] if p["id"] != "deckpilot.docker"])),
           False, "does not cover deckpilot.docker")
@@ -1623,7 +1650,7 @@ case_open("open: projects 0.2.0 passes, exactly as its own entry reviews it",
 case_open("open: projects 0.2.0 under the 0.1.1 entry's constructs is refused",
           lambda r: (projects_released(r, PROJECTS_PREVIOUS_VERSION), edit_json(r / "privileged-policy.json", lambda d: d.update(
               plugins=[p for p in d["plugins"] if not (p["id"] == "deckpilot.projects" and p["version"] == "0.2.0")]))),
-          False, r"covers deckpilot.projects 0\.1\.1, 0\.3\.0 only, not 0\.2\.0", extra=["--release", "deckpilot.projects"])
+          False, r"covers deckpilot.projects 0\.1\.1, 0\.3\.0, 0\.3\.1 only, not 0\.2\.0", extra=["--release", "deckpilot.projects"])
 case_open("open: one version listed twice is refused",
           lambda r: edit_json(r / "privileged-policy.json", lambda d: d["plugins"].append(dict(d["plugins"][0]))),
           False, r"deckpilot\.docker 0\.1\.1 is listed twice", extra=["--release", "deckpilot.docker"])
@@ -1763,9 +1790,14 @@ if deckpilot.is_dir() and cli.is_file():
     scripts_reviewed = next((d for d in (ROOT / ".work/deckpilot" / SCRIPTS_REVIEWED,
                                          deckpilot / "deckpilot.scripts")
                              if (d / "manifest.json").is_file()), ROOT / ".work/deckpilot" / SCRIPTS_REVIEWED)
-    for label, real, ours in [("official/projects is the pinned DeckPilot's 0.3.0 contract",
-                               deckpilot / "deckpilot.projects", ROOT / "official" / PROJECTS),
-                              ("official/scripts is the pinned DeckPilot's reviewed 0.1.0",
+    # deckpilot.projects 0.3.1, the dependency-only rebuild of the bundled
+    # 0.3.0: the files the pin reviewed for it, else (as before) the contract.
+    projects_reviewed = next((d for d in (ROOT / ".work/deckpilot" / REVIEWED_DIR / f"deckpilot.projects-{PROJECTS_VERSION}",
+                                          deckpilot / "deckpilot.projects")
+                              if (d / "manifest.json").is_file()), deckpilot / "deckpilot.projects")
+    for label, real, ours in [(f"official/projects is the pinned DeckPilot's {PROJECTS_VERSION}",
+                               projects_reviewed, ROOT / "official" / PROJECTS),
+                              (f"official/scripts is the pinned DeckPilot's reviewed {SCRIPTS_VERSION}",
                                scripts_reviewed, ROOT / "official" / SCRIPTS)]:
         files = shipped(real)
         if files and files == shipped(ours) and all(

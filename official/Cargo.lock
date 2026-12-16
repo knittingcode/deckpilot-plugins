@@ -116,7 +116,7 @@ dependencies = [
 
 [[package]]
 name = "deckpilot-docker"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "deckpilot-plugin-sdk",
  "jsonschema",
@@ -145,7 +145,7 @@ dependencies = [
 
 [[package]]
 name = "deckpilot-git"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "deckpilot-plugin-sdk",
  "jsonschema",
@@ -249,7 +249,7 @@ dependencies = [
 
 [[package]]
 name = "deckpilot-projects"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "deckpilot-plugin-guest",
  "deckpilot-plugin-sdk",
@@ -259,7 +259,7 @@ dependencies = [
 
 [[package]]
 name = "deckpilot-scripts"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "deckpilot-plugin-guest",
  "deckpilot-plugin-sdk",
@@ -270,7 +270,7 @@ dependencies = [
 
 [[package]]
 name = "deckpilot-workflows"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "deckpilot-plugin-sdk",
  "jsonschema",
@@ -279,7 +279,7 @@ dependencies = [
 
 [[package]]
 name = "deckpilot-workspace"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "deckpilot-plugin-sdk",
  "jsonschema",
