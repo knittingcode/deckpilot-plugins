@@ -185,9 +185,9 @@ Every run, scheduled or dispatched, ends with the **freshness monitor**
 (`tools/check-freshness.sh`). It fails when the live timestamp has less
 than 5 days left, or when a published `<id>--v<version>` release is not in
 the live index. The releases of the plugins DeckPilot bundles only
-(`BUNDLED_ONLY_IDS` in `tools/official-entry.py`: docker, git, projects,
-workflows, workspace; *Official release*, never in the registry) are not
-expected there. A failed scheduled run is reported by GitHub to the
+(`BUNDLED_ONLY_IDS` in `tools/official-entry.py`; of the bundled ones
+<!--fact:bundled-only.ids-->`deckpilot.docker`, `deckpilot.git`, `deckpilot.key-effects`, `deckpilot.projects`, `deckpilot.scripts`, `deckpilot.workflows` and `deckpilot.workspace`<!--/fact-->; *Official release*, never in the
+registry) are not expected there. A failed scheduled run is reported by GitHub to the
 workflow's owner (by e-mail, by default).
 
 ### Recovery
@@ -199,6 +199,37 @@ workflow's owner (by e-mail, by default).
 | Monitor: a release is not in the live index | its `publish.yml` run failed or was cancelled by a newer pending run of `registry-pages` | `gh workflow run publish.yml -R knittingcode/deckpilot-plugins --ref <id>--v<version>` |
 | A run fails with "older registry than the last verified deployment" or "serves no registry" | the CDN still serves a cached copy (it is waited for 15 minutes), or the live site lost its registry | re-run the run after a few minutes. If it persists, compare `/v1/timestamp.json` with `state.json` on `registry-state`; a live site without the registry is restored by re-running the last successful *Publish* or *Refresh timestamp* run's workflow. Never delete or rewind `registry-state` to make a run pass: that would let a stale copy be redeployed. |
 | The `sign` job refuses the mirror (`verify-site --state`) | the live registry is not one existing clients accept | stop publishing; see [trust-model.md](trust-model.md) |
+
+## 6. What the documentation and the website state
+
+The website and the documentation never present a version as available
+before it is published: the catalog shows only what the signed index
+contains, and every other version or plugin set they state comes from a
+machine-readable source through `tools/sync-docs.py`, never from a literal
+in prose.
+
+| Fact | Source | Where it is written |
+| --- | --- | --- |
+| Plugins, versions, engines, permissions in the plugin directory | the live signed index (`/v1/`), verified with `verify-site` before the website is built from it (`_site.yml`, `publish.yml`) | the website catalog, at build time |
+| A plugin page's actions | the plugin's signed manifest: `<source.path>/manifest.json` at the version record's `source.commit` (`tools/website-manifests.py`), shown only when its sha256 is the one the signed index pins | the website, at build time |
+| DeckPilot releases that install plugins, their dates and plugin API | DeckPilot's GitHub Releases and, at each release tag, the `[workspace.package]` version and the agent's `PLUGIN_API` constant, up to the pin (`tools/deckpilot.env`) | `website/src/data/deckpilot.json` (`sync-docs.py deckpilot-releases`) |
+| The bundled plugins and their names | `BUNDLED_PLUGIN_IDS` (`tools/check-official.py`), `official/<name>/manifest.json` and its locales | `deckpilot.json` and Markdown facts (`sync-docs.py write`) |
+| Released official plugin versions and their signatures | the published GitHub Releases `deckpilot.<name>--v<version>`: package and `.minisig` assets, the key id inside each signature | `official/releases.json` (`sync-docs.py official-releases`), read by the compatibility matrix |
+| Privileged and bundled-only plugins | `official/privileged-policy.json`, `BUNDLED_ONLY_IDS` | Markdown facts |
+
+A Markdown file states such a fact as `<!--fact:NAME-->value<!--/fact-->`;
+`sync-docs.py write` rewrites every value, and `sync-docs.py check` fails
+when one is stale. The website's dictionaries (`website/src/i18n/*.ts`)
+read `deckpilot.json` directly, so English and Polish cannot differ on a
+fact. The compatibility matrix shows an official plugin's *latest
+release* from `official/releases.json` and its source on `main` beside it,
+marked unreleased until a release has it.
+
+After a DeckPilot pin change, run `python3 -I tools/sync-docs.py
+deckpilot-releases` (network, git); after an official release, `python3 -I
+tools/sync-docs.py official-releases` (network); then `python3 -I
+tools/sync-docs.py write` and `python3 -I tools/official-entry.py matrix`,
+and commit the result.
 
 ## Revocation, yank, deprecation
 

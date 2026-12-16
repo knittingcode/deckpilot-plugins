@@ -1,4 +1,12 @@
+import { BUNDLED_PLUGINS, CURRENT_RELEASE, FIRST_RELEASE, listOf, REGISTRY_MIN_HOST } from '@/data/site';
 import type { Dictionary } from './index';
+
+// Opublikowane fakty pochodzą z wygenerowanych danych (src/data/deckpilot.json,
+// tools/sync-docs.py), nigdy z literału.
+const CURRENT = CURRENT_RELEASE.version;
+const API = CURRENT_RELEASE.pluginApi;
+const FIRST = FIRST_RELEASE.version;
+const BUNDLED = listOf(BUNDLED_PLUGINS.map((p) => p.name.pl), 'i');
 
 /** Polish. Must have exactly the keys of `en` (enforced by the type). */
 export const pl: Dictionary = {
@@ -38,7 +46,7 @@ export const pl: Dictionary = {
 
   status: {
     badge: 'Rejestr działa',
-    short: 'Podpisany rejestr wtyczek działa. DeckPilot 0.10.0, bieżące wydanie, instaluje wtyczki ze swojego Marketplace; pierwszym wydaniem z obsługą wtyczek był 0.7.0.',
+    short: `Podpisany rejestr wtyczek działa. DeckPilot ${CURRENT}, bieżące wydanie, instaluje wtyczki ze swojego Marketplace; pierwszym wydaniem z obsługą wtyczek był ${FIRST}.`,
   },
 
   footer: {
@@ -71,7 +79,7 @@ export const pl: Dictionary = {
   home: {
     title: 'DeckPilot Plugin Marketplace: Twój Stream Deck, Twoje możliwości',
     description:
-      'Rozszerz DeckPilota o niezależnie instalowane wtyczki: podpisany rejestr, piaskownica WebAssembly, jawne uprawnienia. Dostępne od DeckPilota 0.7.0.',
+      `Rozszerz DeckPilota o niezależnie instalowane wtyczki: podpisany rejestr, piaskownica WebAssembly, jawne uprawnienia. Dostępne od DeckPilota ${FIRST}.`,
     hero: {
       headline: 'Twój Stream Deck. Twoje możliwości.',
       lead: 'Marketplace rozszerza DeckPilota o niezależnie instalowane wtyczki: nowe akcje dla usług i narzędzi, z których korzystasz. Każda wtyczka działa w piaskownicy i ma tylko te uprawnienia, na które się zgodzisz.',
@@ -207,7 +215,7 @@ export const pl: Dictionary = {
         },
         {
           q: 'Czy mogę już instalować wtyczki?',
-          a: 'Tak, w DeckPilocie 0.7.0, pierwszym wydaniu z obsługą wtyczek, lub nowszym; bieżące wydanie to 0.10.0. Wtyczki są domyślnie włączone. Wtyczki wymienione na tej witrynie są opublikowane w podpisanym rejestrze, a DeckPilot instaluje je ze swojego Marketplace. Git, Docker, Workspace, Projects, GitHub, GitLab, Jira i Workflows oraz powiadomienia DeckPilota to własne wtyczki DeckPilota dołączone do aplikacji. DeckPilot 0.6.0 nie obsługuje wtyczek.',
+          a: `Tak, w DeckPilocie ${FIRST}, pierwszym wydaniu z obsługą wtyczek, lub nowszym; bieżące wydanie to ${CURRENT}. Wtyczki są domyślnie włączone. Wtyczki wymienione na tej witrynie są opublikowane w podpisanym rejestrze, a DeckPilot instaluje je ze swojego Marketplace. ${BUNDLED} to własne wtyczki DeckPilota dołączone do aplikacji; DeckPilot ${REGISTRY_MIN_HOST} i nowsze mogą też aktualizować z rejestru te z nich, które są wymienione na tej witrynie. DeckPilot 0.6.0 nie obsługuje wtyczek.`,
         },
         {
           q: 'Jak wygląda instalacja wtyczki?',
@@ -307,7 +315,7 @@ export const pl: Dictionary = {
     emptyStatus: [
       'Podpisany rejestr produkcyjny działa, a jego znacznik czasu jest codziennie podpisywany na nowo.',
       'Publikuje własne wtyczki DeckPilota. Nie jest jeszcze otwarty dla innych wydawców.',
-      'DeckPilot 0.7.0 jest pierwszym wydaniem z obsługą wtyczek, a 0.10.0 to bieżące wydanie. DeckPilot 0.6.0 nie obsługuje wtyczek.',
+      `DeckPilot ${FIRST} jest pierwszym wydaniem z obsługą wtyczek, a ${CURRENT} to bieżące wydanie. DeckPilot 0.6.0 nie obsługuje wtyczek.`,
     ],
     emptyStatusLink: 'Co zostało do zrobienia przed otwarciem rejestru dla innych wydawców',
     errorTitle: 'Wyszukiwanie jest niedostępne',
@@ -341,8 +349,11 @@ export const pl: Dictionary = {
       'DeckPilot pokazuje je przed włączeniem wtyczki, a wtyczka pozostaje wyłączona, dopóki ich nie przyznasz. Każde uprawnienie możesz w dowolnej chwili cofnąć.',
     noPermissions: 'Ta wtyczka nie prosi o żadne uprawnienia. Jej akcje działają w całości wewnątrz piaskownicy.',
     install: 'Jak zainstalować',
+    installFirst:
+      'Zainstaluj DeckPilota w wersji {minimum} lub nowszej, pierwszej, w której działa ta wersja; bieżące wydanie to {current}. Wtyczki są domyślnie włączone.',
+    installNoRelease:
+      'Żadne opublikowane wydanie DeckPilota nie uruchamia jeszcze tej wersji (bieżące wydanie to {current}); DeckPilot nie zaproponuje jej, dopóki takie się nie ukaże.',
     installSteps: [
-      'Zainstaluj DeckPilota w wersji 0.7.0 lub nowszej; bieżące wydanie to 0.10.0. Wersja 0.7.0 jest pierwszą z obsługą wtyczek, a wtyczki są w niej domyślnie włączone.',
       'Otwórz Marketplace w DeckPilocie i znajdź wtyczkę {name}. Od DeckPilota 0.8.0 Marketplace otwiera się z paska narzędzi; w wersji 0.7.0 znajduje się w Settings › Extensions › Plugins.',
       'Przejrzyj wymagane uprawnienia i zainstaluj wtyczkę. Przed instalacją DeckPilot weryfikuje podpisy rejestru oraz skrót sha256 i rozmiar pakietu.',
       'Włącz wtyczkę i przyznaj jej uprawnienia. Wtyczka jest instalowana jako wyłączona i do tego momentu nie może nic zrobić.',
@@ -463,9 +474,9 @@ export const pl: Dictionary = {
     previous: 'Poprzednia',
     next: 'Następna',
     pagination: 'Poprzednia i następna strona',
-    statusTitle: 'DeckPilot 0.10.0 obsługuje API wtyczek 1.9',
+    statusTitle: `DeckPilot ${CURRENT} obsługuje API wtyczek ${API}`,
     status:
-      'Obsługa wtyczek istnieje od DeckPilota 0.7.0, a wtyczki są domyślnie włączone; bieżące wydanie 0.10.0 udostępnia API wtyczek 1.9, którego najnowsze dodatki są przeznaczone wyłącznie dla własnych wtyczek DeckPilota dołączonych do aplikacji. Podpisany rejestr działa i publikuje własne wtyczki DeckPilota; nie jest jeszcze otwarty dla innych wydawców. SDK ma wersję 0.x i nie jest opublikowane jako pakiet, więc jego API w Ruście może się jeszcze zmienić.',
+      `Obsługa wtyczek istnieje od DeckPilota ${FIRST}, a wtyczki są domyślnie włączone; bieżące wydanie ${CURRENT} udostępnia API wtyczek ${API}; część jego dodatków jest przeznaczona wyłącznie dla własnych wtyczek DeckPilota dołączonych do aplikacji. Podpisany rejestr działa i publikuje własne wtyczki DeckPilota; nie jest jeszcze otwarty dla innych wydawców. SDK ma wersję 0.x i nie jest opublikowane jako pakiet, więc jego API w Ruście może się jeszcze zmienić.`,
     verified: 'Sprawdzono z kodem DeckPilota w commicie {commit}.',
     source: 'Źródłowa dokumentacja SDK w repozytorium DeckPilota',
   },

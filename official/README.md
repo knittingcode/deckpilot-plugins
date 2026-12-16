@@ -1,22 +1,23 @@
 # Official plugins
 
-The sources of the plugins **DeckPilot bundles** (`deckpilot.docker`,
-`.git`, `.github`, `.gitlab`, `.jira`, `.notifications`, `.projects`,
-`.workflows`, `.workspace`), built, checked, packaged and released here as
+The sources of the plugins **DeckPilot bundles** (<!--fact:bundled.ids-->`deckpilot.docker`, `deckpilot.git`, `deckpilot.github`, `deckpilot.gitlab`, `deckpilot.jira`, `deckpilot.key-effects`, `deckpilot.notifications`, `deckpilot.projects`, `deckpilot.scripts`, `deckpilot.workflows` and `deckpilot.workspace`<!--/fact-->), built, checked, packaged and released here as
 signed `.dpplugin` artifacts that the application verifies and bundles.
 This is the destination of moving them out of `knittingcode/deckpilot`
 (`plugins/first-party/` there); their ids, action ids and settings stay
 the same.
 
-> **Status: Wave A, the foundation.** No plugin has moved yet. The
-> workspace holds only a test fixture (`test-fixtures/example-default`, a
-> byte-for-byte copy of DeckPilot's), which exercises the whole pipeline in
-> CI. No publisher key exists, nothing is released, and the release
-> workflow stops at its first step. Unlike `first-party/` these plugins are
-> never registry entries: the agent never takes a bundled id from a
-> registry. A verified release can still be turned into a checked
-> *candidate* entry under `marketplace/`
-> ([docs/official-marketplace.md](../docs/official-marketplace.md)).
+> **Status.** All <!--fact:bundled.count-->11<!--/fact--> plugins DeckPilot bundles have moved
+> here and are released as signed GitHub Releases (two publisher signatures
+> each), recorded in [`releases.json`](releases.json); DeckPilot bundles
+> those releases. Which version of each is released, shipped in DeckPilot
+> and listed in the registry is in the generated
+> [compatibility matrix](../docs/official-compatibility-matrix.md). The ones
+> without a privileged kind are also promoted into the registry for
+> DeckPilot <!--fact:registry.min-host-->0.11.0<!--/fact--> and later
+> ([docs/official-marketplace.md](../docs/official-marketplace.md)); the
+> others (<!--fact:bundled-only.ids-->`deckpilot.docker`, `deckpilot.git`, `deckpilot.key-effects`, `deckpilot.projects`, `deckpilot.scripts`, `deckpilot.workflows` and `deckpilot.workspace`<!--/fact-->) reach users only bundled in DeckPilot.
+> A source version above the latest release is unreleased until its tag is
+> released.
 
 ## Moved plugins and the privileged-kinds gate
 
@@ -33,14 +34,15 @@ release's or a newer one, never older) and `repository`, and the files a
 bundle takes besides the module (`LICENSE`, `assets/`, `locales/`) byte for
 byte. A plugin without a contract at the pin fails; the comparison is never
 skipped, but for a first release the pinned DeckPilot itself names as
-official ahead of its bundled release (`OFFICIAL_AHEAD_OF_BUNDLE`,
-`deckpilot.key-effects` 0.1.0, below): it has no contract or reviewed files
-to compare with until DeckPilot bundles it. The module of a bundled release is pinned by DeckPilot
+official ahead of its bundled release (`OFFICIAL_AHEAD_OF_BUNDLE`; empty
+at the pin, since DeckPilot bundles `deckpilot.key-effects` 0.1.0, which
+was the last one): such a release has no contract or reviewed files to
+compare with until DeckPilot bundles it. The module of a bundled release is pinned by DeckPilot
 (`artifacts.json`, `released-pins.json`): `tools/official.sh sign-test`
 runs DeckPilot's released-pins guard on a build of the source, so a source
 that no longer builds the released module under its version fails.
 
-The code of the six privileged plugins (those of `privileged-policy.json`,
+The code of the <!--fact:privileged.count-->6<!--/fact--> privileged plugins (those of `privileged-policy.json`,
 `deckpilot.scripts` among them since its 0.1.0 entry)
 is frozen as reviewed: `reviewed-sources.json` holds the sha256 of each
 one's `Cargo.toml`, `manifest.json` and every file under `src/`.
@@ -59,16 +61,18 @@ reproduced only at the commit they were built from. That pin moves only
 with a new version of every official plugin; the tooling pin
 (`DECKPILOT_COMMIT`) moves on its own.
 
-| Plugin | Version (DeckPilot's source before the move) | Permission kinds | Status |
-| --- | --- | --- | --- |
-| `deckpilot.docker` | 0.1.1 (0.1.0) | `device`, `profile`, `resources`, `tools` (docker) | released, exactly the reviewed policy |
-| `deckpilot.git` | 0.1.1 (0.1.0) | `device`, `profile`, `resources`, `tools` (git) | released, exactly the reviewed policy |
-| `deckpilot.projects` | 0.3.0 (0.1.0; 0.1.1 bundled; 0.2.0 released at plugin API 1.12) | `hostViews`, `profile`, `projectContext`, `resources` (with `open` from 0.3.0) | released at plugin API 1.13: 0.3.0 adds `open-repository` (`repository.open`), exactly the reviewed policy's 0.3.0 entry; compared with the files DeckPilot reviewed for it (`crates/deckpilot-plugin-registry/publisher/reviewed/deckpilot.projects-0.3.0/` at the pin) until DeckPilot bundles it |
-| `deckpilot.workflows` | 0.1.1 (0.1.0) | `hostViews` | released, exactly the reviewed policy |
-| `deckpilot.workspace` | 0.1.1 (0.1.0) | `openUrl` (`fromParams`), `profile`, `resources` | released, exactly the reviewed policy |
-| `deckpilot.git-providers` | 0.1.0 (new) | `connections`, `dialogs`, `openUrl` (`connections`) | **held ahead of the pin** (`hostApi` 1.14): built and tested, never packaged or released |
-| `deckpilot.calls` | 0.1.0 (new) | `calls` (with `control`), `device` | **held ahead of the pin** (`hostApi` 1.16): built and tested, never packaged or released. Microsoft Teams is detection only ([its README](calls/README.md)) |
-| `deckpilot.key-effects` | 0.1.0 (new) | `keyEffects` (`layout`) | released at plugin API 1.15 (DeckPilot 0.22.0), unprivileged: no policy entry; not compared until DeckPilot bundles it (`OFFICIAL_AHEAD_OF_BUNDLE` at the pin); bundled in DeckPilot only ([its README](key-effects/README.md)) |
+Versions released, shipped and on main: the [compatibility matrix](../docs/official-compatibility-matrix.md).
+
+| Plugin | Permission kinds | Status |
+| --- | --- | --- |
+| `deckpilot.docker` | `device`, `profile`, `resources`, `tools` (docker) | released, exactly the reviewed policy |
+| `deckpilot.git` | `device`, `profile`, `resources`, `tools` (git) | released, exactly the reviewed policy |
+| `deckpilot.projects` | `hostViews`, `profile`, `projectContext`, `resources` (with `open` from 0.3.0) | released at plugin API 1.13: 0.3.0 adds `open-repository` (`repository.open`), exactly the reviewed policy's 0.3.0 entry; bundled by DeckPilot since 0.19.1 and compared with its contract |
+| `deckpilot.workflows` | `hostViews` | released, exactly the reviewed policy |
+| `deckpilot.workspace` | `openUrl` (`fromParams`), `profile`, `resources` | released, exactly the reviewed policy |
+| `deckpilot.git-providers` | `connections`, `dialogs`, `openUrl` (`connections`) | **held ahead of the pin** (`hostApi` 1.14): built and tested, never packaged or released |
+| `deckpilot.calls` | `calls` (with `control`), `device` | **held ahead of the pin** (`hostApi` 1.16): built and tested, never packaged or released. Microsoft Teams is detection only ([its README](calls/README.md)) |
+| `deckpilot.key-effects` | `keyEffects` (`layout`) | released at plugin API 1.15 (DeckPilot 0.22.0), unprivileged: no policy entry; bundled by DeckPilot since 0.22.1 and compared with its contract; bundled in DeckPilot only ([its README](key-effects/README.md)) |
 
 The optional dependencies of Docker, Git and Workspace on
 `deckpilot.projects` (`>=0.1.0 <1.0.0`) are DeckPilot's, unchanged, and

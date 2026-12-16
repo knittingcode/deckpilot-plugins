@@ -344,5 +344,31 @@ case("gate: another listing",
 case("gate: a privileged plugin in the registry",
      registry_case(lambda mp, reg: (reg / "plugins/deckpilot.workflows").mkdir()), "bundled in DeckPilot only")
 
+
+# The matrix's released columns: only a published GitHub Release
+# (official/releases.json) is a release; its signatures by key id.
+def expect(got, want):
+    def run():
+        if got() != want:
+            raise E.Refused(f"got {got()!r}, want {want!r}")
+    return run
+
+
+RELEASES = {"releases": [
+    {"id": "deckpilot.github", "version": "0.2.1", "signatures": [{"keyId": KB}, {"keyId": KA}]},
+    {"id": "deckpilot.github", "version": "0.2.0", "signatures": [{"keyId": KA}, {"keyId": KB}]},
+]}
+case("matrix: the latest release is the highest recorded version",
+     expect(lambda: E.latest_releases(RELEASES)["deckpilot.github"]["version"], "0.2.1"))
+case("matrix: a plugin without a release record has none",
+     expect(lambda: E.release_columns(E.latest_releases(RELEASES).get("deckpilot.jira"), [KA, KB], 2),
+            ("none", "no signed release")))
+case("matrix: two pinned signer key ids, sorted, in the asset names' format",
+     expect(lambda: E.release_columns(E.latest_releases(RELEASES)["deckpilot.github"], [KB, KA], 2),
+            ("0.2.1", f"0.2.1: 2 publisher signatures, pinned keys `{min(KA, KB)}`, `{max(KA, KB)}`")))
+case("matrix: a signer key that is not pinned is not accepted",
+     expect(lambda: E.release_columns(E.latest_releases(RELEASES)["deckpilot.github"], [KA], 2)[1],
+            f"0.2.1: 1 of 2 signer key(s) pinned (`{min(KA, KB)}`, `{max(KA, KB)}`): not accepted"))
+
 print(f"official-entry: {passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

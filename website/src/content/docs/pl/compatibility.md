@@ -12,13 +12,13 @@ Wtyczka ma kilka numerów wersji, a każdy odpowiada na inne pytanie: na któryc
 | Fakt | Obecnie |
 | --- | --- |
 | Obsługa wtyczek | Dostępna od DeckPilota 0.7.0, z wtyczkami domyślnie włączonymi. DeckPilot 0.6.0 jej nie zawiera. Agent zbudowany ze źródeł wymaga funkcji Cargo `plugins`; `--disable-plugins` lub `DECKPILOT_ENABLE_PLUGINS=0` wyłącza wtyczki |
-| Publiczne wersje DeckPilota | [v0.10.0](https://github.com/knittingcode/deckpilot/releases/tag/v0.10.0) (2026-11-21), obecne stabilne wydanie, z API wtyczek 1.9. [v0.9.0](https://github.com/knittingcode/deckpilot/releases/tag/v0.9.0) (2026-11-20), z API wtyczek 1.4. [v0.8.1](https://github.com/knittingcode/deckpilot/releases/tag/v0.8.1) i [v0.8.0](https://github.com/knittingcode/deckpilot/releases/tag/v0.8.0) (2026-11-19), z API wtyczek 1.3. [v0.7.0](https://github.com/knittingcode/deckpilot/releases/tag/v0.7.0) (2026-11-18), pierwsze wydanie z obsługą wtyczek, z API wtyczek 1.2. Wcześniej v0.6.0 (2026-11-17), pierwsze stabilne wydanie, bez obsługi wtyczek, oraz wydania wstępne v0.6.0-alpha.3 i v0.6.0-alpha.4 |
+| Publiczne wersje DeckPilota | <!--fact:deckpilot.current.vlink-->[v0.22.1](https://github.com/knittingcode/deckpilot/releases/tag/v0.22.1)<!--/fact--> (<!--fact:deckpilot.current.date-->2026-12-05<!--/fact-->), obecne stabilne wydanie, z API wtyczek <!--fact:deckpilot.current.api-->1.15<!--/fact-->. Każde wydanie od <!--fact:deckpilot.first.link-->[0.7.0](https://github.com/knittingcode/deckpilot/releases/tag/v0.7.0)<!--/fact--> (<!--fact:deckpilot.first.date-->2026-11-18<!--/fact-->), pierwszego z obsługą wtyczek, i udostępniany przez nie poziom API wtyczek: zobacz [`engines.pluginApi`](#enginespluginapi). Wcześniej v0.6.0 (2026-11-17), pierwsze stabilne wydanie, bez obsługi wtyczek, oraz wydania wstępne v0.6.0-alpha.3 i v0.6.0-alpha.4 |
 | SDK dla Rusta | `deckpilot-plugin-sdk` 0.1.0, nieopublikowany w crates.io |
 | SDK dla JavaScriptu | Wyłącznie deklaracje typów; nie pozwala zbudować ani uruchomić wtyczki |
 | Rejestr | Działa pod adresem `https://knittingcode.github.io/deckpilot-plugins/v1/`, podpisany produkcyjnym zestawem kluczy 1. Publikuje własne wtyczki DeckPilota; nie jest jeszcze otwarty dla innych wydawców |
-| Wtyczki dołączone do aplikacji | Od DeckPilota 0.10.0 Git, Docker, Workspace, Projects, GitHub, GitLab, Jira i Workflows to własne wtyczki DeckPilota dołączone do aplikacji, razem z powiadomieniami (`deckpilot.git`, `deckpilot.docker`, `deckpilot.workspace`, `deckpilot.projects`, `deckpilot.github`, `deckpilot.gitlab`, `deckpilot.jira`, `deckpilot.workflows`, `deckpilot.notifications`). Pochodzą wyłącznie z pakietu aplikacji, nigdy z rejestru |
+| Wtyczki dołączone do aplikacji | <!--fact:bundled.names.pl-->Docker, Git, GitHub, GitLab, Jira, Efekty klawiszy, Notifications, Projekty, Skrypty, Przepływy pracy i Obszar roboczy<!--/fact--> (<!--fact:bundled.ids.pl-->`deckpilot.docker`, `deckpilot.git`, `deckpilot.github`, `deckpilot.gitlab`, `deckpilot.jira`, `deckpilot.key-effects`, `deckpilot.notifications`, `deckpilot.projects`, `deckpilot.scripts`, `deckpilot.workflows` i `deckpilot.workspace`<!--/fact-->) to własne wtyczki DeckPilota dołączone do aplikacji. Te bez uprzywilejowanego uprawnienia mogą być też wymienione w rejestrze, a DeckPilot <!--fact:registry.min-host-->0.11.0<!--/fact--> i nowsze aktualizują je wtedy z niego, wyłącznie jako wydania podpisane kluczami wydawcy DeckPilota; [katalog wtyczek](../../plugins/) pokazuje, które są wymienione |
 
-API wtyczek 1.x (1.9 w DeckPilocie 0.10.0), ABI gościa 1 i wersja manifestu 1 są tym, co implementuje DeckPilot.
+API wtyczek 1.x (<!--fact:deckpilot.current.api-->1.15<!--/fact--> w DeckPilocie <!--fact:deckpilot.current-->0.22.1<!--/fact-->), ABI gościa 1 i wersja manifestu 1 są tym, co implementuje DeckPilot.
 
 ## Numery wersji
 
@@ -26,7 +26,7 @@ API wtyczek 1.x (1.9 w DeckPilocie 0.10.0), ABI gościa 1 i wersja manifestu 1 s
 | --- | --- | --- | --- |
 | Wersja manifestu | `manifestVersion` | `1` | Jedyna wersja, którą agent odczytuje |
 | ABI gościa | `runtime.abi`; eksport `dp_abi_version` modułu | `1` | Host ładuje wyłącznie moduły ABI 1 |
-| Poziom API wtyczek | `engines.pluginApi` | DeckPilot 0.7.0 udostępnia `1.2`, 0.8.x `1.3`, 0.9.0 `1.4`, 0.10.0 `1.9` | `^MAJOR.MINOR`: ten sam numer główny, co najmniej ten numer poboczny |
+| Poziom API wtyczek | `engines.pluginApi` | DeckPilot <!--fact:deckpilot.current-->0.22.1<!--/fact--> udostępnia <!--fact:deckpilot.current.api-->1.15<!--/fact-->; każde wydanie: [`engines.pluginApi`](#enginespluginapi) | `^MAJOR.MINOR`: ten sam numer główny, co najmniej ten numer poboczny |
 | Wersja DeckPilota | `engines.deckpilot` | `>=0.5.0 <1.0.0` w przykładach | Zakres dopasowywany do wersji agenta |
 | Wersja SDK | `engines.sdk` | `0.1.0` | Informacyjna |
 | Wersja wtyczki | `version` | twoja | Wersjonowanie semantyczne z ograniczoną postacią wydania wstępnego |
@@ -52,13 +52,22 @@ Klient rejestru sprawdza zakres przed instalacją, a agent sprawdza go względem
 
 Poziom API wtyczek, którego potrzebuje moduł, zapisywany jako `^MAJOR.MINOR`: ten sam numer główny i co najmniej ten numer poboczny. Agent z niższym poziomem nie instaluje wtyczki i zgłasza jej wersję jako niezgodną.
 
+<!--fact:api-table.pl-->
+
 | DeckPilot | Udostępniany poziom API wtyczek | Wartości `pluginApi`, z którymi instalacja jest możliwa |
 | --- | --- | --- |
-| 0.6.0 | brak: bez obsługi wtyczek | żadne |
+| 0.6.0 i wcześniejsze | brak: bez obsługi wtyczek | żadne |
 | 0.7.0 | 1.2 | od `^1.0` do `^1.2` |
-| 0.8.0, 0.8.1 | 1.3 | od `^1.0` do `^1.3` |
+| 0.8.0 – 0.8.1 | 1.3 | od `^1.0` do `^1.3` |
 | 0.9.0 | 1.4 | od `^1.0` do `^1.4` |
-| 0.10.0 | 1.9 | od `^1.0` do `^1.9` |
+| 0.10.0 – 0.15.0 | 1.9 | od `^1.0` do `^1.9` |
+| 0.16.0 | 1.11 | od `^1.0` do `^1.11` |
+| 0.17.0 | 1.12 | od `^1.0` do `^1.12` |
+| 0.18.0 – 0.19.1 | 1.13 | od `^1.0` do `^1.13` |
+| 0.20.0 – 0.21.0 | 1.14 | od `^1.0` do `^1.14` |
+| 0.22.0 – 0.22.1 | 1.15 | od `^1.0` do `^1.15` |
+
+<!--/fact-->
 
 Każdy poziom poboczny dodaje coś, z czego wtyczka może korzystać:
 
@@ -73,12 +82,18 @@ Każdy poziom poboczny dodaje coś, z czego wtyczka może korzystać:
 | 1.7 | `editorNavigation` akcji: co jej uruchomienie robi ze stroną lub układem pokazywanym przez urządzenie, na potrzeby podglądu w Device Editorze |
 | 1.8 | `title` akcji (sugerowany i dynamiczny tytuł, jego położenie) oraz `contributes.visualAssets`: ikony i tła do bibliotek ikon i teł DeckPilota |
 | 1.9 | Głównie dla własnych wtyczek DeckPilota dołączonych do aplikacji; zobacz [niżej](#api-wtyczek-19) |
+| 1.10 | `contributes.gesturePresets`: predefiniowane gesty oferowane przez wtyczkę (wyłącznie dane) |
+| 1.11 | `contexts` akcji: gdzie akcja ma być używana (metadane doradcze, `Action::contexts`) |
+| 1.12 | Strukturalne typy zmiennych (`object`, `map`) oraz źródła hosta `host:project.repositories` i `host:project.repository`; wyłącznie własne wtyczki DeckPilota dołączone do aplikacji |
+| 1.13 | Operacja `repository.open` (`Context::open_repository`, z `resources:open`); wyłącznie własne wtyczki DeckPilota dołączone do aplikacji |
+| 1.14 | Połączenia i most hosta Scripts (uprawnienie `scripts`, parametry `script`, widok `scripts`), uprzywilejowane: wyłącznie własne wtyczki DeckPilota dołączone do aplikacji, tak jak wymienia je sprawdzona polityka |
+| 1.15 | Efekty klawiszy: uprawnienie `keyEffects` oraz `Context::set_key_effect`, `clear_key_effect`, `clear_key_effects`, dla każdego wydawcy |
 
 Deklaruj `^1.0`, chyba że wtyczka nie może działać bez późniejszego dodatku. Na wywołanie, którego agent nie zna, odpowiada on, że nie jest obsługiwane, więc wtyczka, która może się bez niego obejść, zostaje przy `^1.0` i działa w każdym DeckPilocie z obsługą wtyczek. Wtyczka deklarująca wyższy poziom podnosi go także w kodzie, za pomocą `Plugin::requires_api`; `testing::manifest_mismatches` porównuje oba.
 
 Manifest, który używa `controls`, `navigation` lub `views`, musi deklarować `"pluginApi": "^1.3"`; walidator manifestu odrzuca niższy poziom, a agenty poniżej 1.3 i tak odrzucają taki manifest. Ponieważ DeckPilot 0.8.0 jest pierwszym wydaniem udostępniającym 1.3, taka wtyczka powinna też deklarować `"deckpilot": ">=0.8.0"` (na przykład `">=0.8.0 <1.0.0"`), aby DeckPilot 0.7.0 jej nie oferował. Wtyczki deklarujące od `^1.0` do `^1.2` nadal działają w DeckPilocie 0.8.0.
 
-To samo dotyczy późniejszych poziomów: manifest, który korzysta z dodatku z poziomów od 1.4 do 1.8, musi deklarować ten poziom i powinien podać pierwsze wydanie, które go udostępnia, jako dolną granicę `engines.deckpilot`: `">=0.9.0"` dla 1.4, `">=0.10.0"` dla poziomów od 1.5 do 1.8. Każda wtyczka deklarująca niższy poziom nadal działa w DeckPilocie 0.10.0.
+To samo dotyczy późniejszych poziomów: manifest, który korzysta z dodatku z poziomów od 1.4 do 1.8, musi deklarować ten poziom i powinien podać pierwsze wydanie, które go udostępnia, jako dolną granicę `engines.deckpilot`: `">=0.9.0"` dla 1.4, `">=0.10.0"` dla poziomów od 1.5 do 1.8, a dla późniejszego poziomu pierwsze wydanie, które powyższa tabela przy nim wymienia. Każda wtyczka deklarująca niższy poziom nadal działa w każdym późniejszym wydaniu.
 
 ### API wtyczek 1.9
 
@@ -86,7 +101,7 @@ API wtyczek 1.9 to podstawa, na której DeckPilot 0.10.0 przeniósł Gita, Docke
 
 Jedynym dodatkiem 1.9 dostępnym dla każdego wydawcy jest uprawnienie `profile` (`Context::profile`: nazwa aktywnego profilu oraz, z `project`, aktywny projekt); zobacz [Uprawnienia](../permissions/). Wtyczka zewnętrzna, która z niego nie korzysta, nie ma powodu deklarować `^1.9`.
 
-Pełne reguły są w [dokumentacji uprawnień](https://github.com/knittingcode/deckpilot/blob/v0.10.0/docs/marketplace/sdk/permissions.md#plugin-api-19-first-party-bundled-plugins-only) DeckPilota.
+Pełne reguły są w [dokumentacji uprawnień](https://github.com/knittingcode/deckpilot/blob/main/docs/marketplace/sdk/permissions.md#plugin-api-19-first-party-bundled-plugins-only) DeckPilota.
 
 ### `engines.sdk`
 
