@@ -55,10 +55,9 @@ and are published by the owner under the publisher `deckpilot`
 (`registry/publishers/knittingcode.json`, verified). A registry may serve
 them only because its root-signed key set authorizes the namespace
 ([trust-model.md](trust-model.md#first-party-plugins-deckpilot)); the plugins
-the application bundles (`deckpilot.docker`, `deckpilot.git`,
-`deckpilot.github`, `deckpilot.gitlab`, `deckpilot.jira`,
-`deckpilot.notifications`, `deckpilot.projects`, `deckpilot.workflows`,
-`deckpilot.workspace`) are never listed.
+the application bundles (<!--fact:bundled.ids-->`deckpilot.docker`, `deckpilot.git`, `deckpilot.github`, `deckpilot.gitlab`, `deckpilot.jira`, `deckpilot.key-effects`, `deckpilot.notifications`, `deckpilot.projects`, `deckpilot.scripts`, `deckpilot.workflows` and `deckpilot.workspace`<!--/fact-->) are never first-party
+submissions: the non-privileged ones reach the registry only as verified
+official releases ([official-marketplace.md](official-marketplace.md)).
 
 `registry/plugins/deckpilot.<name>/plugin.json` and
 `plugins/deckpilot.<name>/build.json` (`"workspace": "first-party"`) are

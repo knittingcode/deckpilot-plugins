@@ -12,11 +12,11 @@ to be true first, and how it is tested. Current state of every plugin:
 > X12 rule). The official plugins without a privileged kind
 > (`deckpilot.github`, `deckpilot.gitlab`, `deckpilot.jira`,
 > `deckpilot.notifications`) are promoted from their candidate entries under
-> `official/marketplace/` into `registry/` and the signed index. The five
-> privileged ones (`deckpilot.workflows`, `deckpilot.git`,
-> `deckpilot.docker`, `deckpilot.projects`, `deckpilot.workspace`) are
-> bundled in DeckPilot only: `generate` and `promote` refuse them, and so do
-> the submission rules and the signing gate.
+> `official/marketplace/` into `registry/` and the signed index. The
+> <!--fact:privileged.count-->6<!--/fact--> privileged ones (<!--fact:privileged.ids-->`deckpilot.docker`, `deckpilot.git`, `deckpilot.projects`, `deckpilot.scripts`, `deckpilot.workflows` and `deckpilot.workspace`<!--/fact-->) and every
+> other bundled-only one (all of them: <!--fact:bundled-only.ids-->`deckpilot.docker`, `deckpilot.git`, `deckpilot.key-effects`, `deckpilot.projects`, `deckpilot.scripts`, `deckpilot.workflows` and `deckpilot.workspace`<!--/fact-->) are bundled
+> in DeckPilot only: `generate` and `promote` refuse them, and so do the
+> submission rules and the signing gate.
 
 ## What an official entry is
 
