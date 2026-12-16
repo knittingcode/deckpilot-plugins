@@ -6,7 +6,7 @@ import ErrorState from '@/components/ErrorState.astro';
 import PluginCard from '@/components/PluginCard.astro';
 import SearchField from '@/components/SearchField.astro';
 import { CATEGORIES } from '@/data/categories';
-import { DECKPILOT_VERSIONS, LINKS } from '@/data/site';
+import { DECKPILOT_VERSIONS, LINKS, REPO_PLUGINS } from '@/data/site';
 import { fill, langPaths, plural, t, type Lang } from '@/i18n';
 import Base from '@/layouts/Base.astro';
 import { formatDate } from '@/lib/format';
@@ -146,6 +146,16 @@ const extraCategories = [...new Set(plugins.flatMap((p) => p.categories))].filte
           {catalog.seq !== null && catalog.generatedAt && (
             <p class="mt-10 text-sm text-subtle">
               {fill(d.registryInfo, { seq: catalog.seq, date: formatDate(lang, catalog.generatedAt) })}
+              {catalog.sourceCommit && (
+                <>
+                  {' '}
+                  {d.registrySource}{' '}
+                  <a href={`${REPO_PLUGINS}/tree/${catalog.sourceCommit}`} rel="noopener">
+                    <code>{catalog.sourceCommit.slice(0, 7)}</code>
+                  </a>
+                  .
+                </>
+              )}
             </p>
           )}
         </div>

@@ -71,6 +71,13 @@ test.describe('directory', () => {
     expect((await visible(page)).sort()).toEqual(['fixture.build-status', 'fixture.focus-timer', 'sample.media-keys']);
   });
 
+  test('names the signed index and the commit it was built from', async ({ page }) => {
+    await page.goto('en/plugins/');
+    const info = page.getByText(/^Registry index \d+, generated/);
+    await expect(info).toContainText('Built from the reviewed records at commit');
+    await expect(info.getByRole('link')).toHaveAttribute('href', /\/deckpilot-plugins\/tree\/[0-9a-f]{40}$/);
+  });
+
   test('a link with filters opens filtered (homepage search and categories)', async ({ page }) => {
     await page.goto('en/plugins/?q=media');
     expect(await visible(page)).toEqual(['sample.media-keys']);

@@ -324,6 +324,7 @@ export const en = {
     errorTitle: 'Search is unavailable',
     errorText: 'The search index could not be loaded, so every plugin is listed. Reload the page to try again.',
     registryInfo: 'Registry index {seq}, generated {date}.',
+    registrySource: 'Built from the reviewed records at commit',
   },
 
   plugin: {
