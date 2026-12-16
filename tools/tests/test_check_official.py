@@ -1045,8 +1045,8 @@ def bundled_key_effects_contract(dp):
 case("key-effects 0.1.0 released: its first release, nothing at the pin to compare with", lambda r: None, True,
      r"(?s)(?=.*" + KE_FIRST + r")(?!.*held: deckpilot\.key-effects).*member\(s\) checked",
      extra=["--release", "deckpilot.key-effects"], **NO_DP)
-case("key-effects 0.1.0 released: --list marks it a plugin", lambda r: None, True,
-     r"(?m)^key-effects deckpilot\.key-effects 0\.1\.0 deckpilot-key-effects plugin$", extra=["--list"])
+case("key-effects released (0.1.1 on main): --list marks it a plugin", lambda r: None, True,
+     r"(?m)^key-effects deckpilot\.key-effects 0\.1\.1 deckpilot-key-effects plugin$", extra=["--list"])
 case("key-effects 0.1.0 released: --ahead no longer lists it", lambda r: None, True,
      r"^(?![\s\S]*deckpilot\.key-effects)[\s\S]*deckpilot\.git-providers 1\.14", extra=["--ahead"])
 case("key-effects 0.1.0 released: a pin below 1.15 refuses it",
