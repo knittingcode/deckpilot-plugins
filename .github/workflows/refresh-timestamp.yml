@@ -62,3 +62,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: tools/check-freshness.sh https://knittingcode.github.io/deckpilot-plugins 5
+
+  # Not about the registry's security: whether what this repository states
+  # lags behind what is published (tools/check-drift.py): the DeckPilot pin
+  # behind DeckPilot's latest release for more than 7 days, the generated
+  # release data and official release records against GitHub, registry
+  # versions merged but not in the live signed index, external links. A
+  # failed scheduled run notifies the workflow's owner; not a required check.
+  drift:
+    name: Published-state drift monitor
+    needs: site
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The pin, release data and records are current; every merged version is published; links answer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/check-drift.py --base https://knittingcode.github.io/deckpilot-plugins

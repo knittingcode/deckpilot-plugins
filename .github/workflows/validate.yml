@@ -78,6 +78,31 @@ jobs:
           tools/official.sh fetch-deckpilot
           python3 -I tools/check-publisher-pin.py
 
+  # What the documentation and the website state equals what is published
+  # (docs/publishing.md, section 6): generated facts and data, the
+  # compatibility matrix, tools/deckpilot.env against the pinned DeckPilot,
+  # release records, prose rules (tools/docs-allowlist.json), relative
+  # links, English and Polish structure. Git only: nothing of DeckPilot is
+  # built or run here.
+  docs:
+    name: Docs in sync
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The pinned DeckPilot (git only)
+        run: tools/official.sh fetch-deckpilot
+      - name: Tests of the docs checks and of the drift monitor's rules
+        run: |
+          python3 -I tools/tests/test_check_docs.py
+          python3 -I tools/tests/test_check_drift.py
+      - name: Generated facts, matrix, pin, release records, prose, links, English and Polish
+        run: python3 -I tools/check-docs.py
+
   submission:
     name: Submission rules
     if: github.event_name == 'pull_request'
