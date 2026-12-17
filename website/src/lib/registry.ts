@@ -128,6 +128,8 @@ export type Catalog = {
   trust: Trust | null;
   seq: number | null;
   generatedAt: string | null;
+  /** The commit of this repository the signed index was built from (`source_commit`). */
+  sourceCommit: string | null;
   /** Plugins the registry offers, newest publication first. */
   plugins: CatalogPlugin[];
   /** Plugins whose every version is revoked; they keep a page with the notice. */
@@ -162,6 +164,14 @@ function parse(bytes: Uint8Array, what: string): Json {
 function str(value: unknown, what: string): string {
   if (typeof value !== 'string' || value === '') throw new RegistryError(`${what} must be a non-empty string`);
   return value;
+}
+
+/** The signed index's `source_commit`: a full commit id, or none. */
+function sourceCommit(value: unknown): string | null {
+  const commit = optStr(value, 'index.source_commit');
+  if (commit === undefined) return null;
+  if (!/^[0-9a-f]{40}$/.test(commit)) throw new RegistryError('index.source_commit is not a commit id');
+  return commit;
 }
 
 function optStr(value: unknown, what: string): string | undefined {
@@ -341,7 +351,7 @@ function readActions(manifestsDir: string | undefined, id: string, digest: strin
 }
 
 function load(): Catalog {
-  const empty: Catalog = { state: 'none', trust: null, seq: null, generatedAt: null, plugins: [], revoked: [] };
+  const empty: Catalog = { state: 'none', trust: null, seq: null, generatedAt: null, sourceCommit: null, plugins: [], revoked: [] };
   const configured = process.env.REGISTRY_DIR;
   if (!configured) return empty;
   const dir = resolve(configured);
@@ -493,6 +503,7 @@ function load(): Catalog {
     trust,
     seq: Number(index.seq),
     generatedAt: str(index.generated_at, 'index.generated_at'),
+    sourceCommit: sourceCommit(index.source_commit),
     plugins: all.filter((p) => !p.revoked).sort(newestFirst),
     revoked: [...revokedListed, ...revokedUnlisted],
   };

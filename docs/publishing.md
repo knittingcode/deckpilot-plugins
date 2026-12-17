@@ -230,6 +230,36 @@ tools/sync-docs.py official-releases` (network); then `python3 -I
 tools/sync-docs.py write` and `python3 -I tools/official-entry.py matrix`,
 and commit the result.
 
+### Publication order and its gates
+
+A version becomes something the website or the documentation may call
+available only in this order; nothing later is written before the step
+before it happened.
+
+| Step | What makes it | Gate | What may then state it |
+| --- | --- | --- | --- |
+| 1. Reviewed record on `main` | a merged pull request (`registry/plugins/<id>/versions/<v>.json`, or an official plugin's source) | required checks, review | nothing user-facing: the version is *merged*, not available. The drift monitor reports a recorded version missing from the live index |
+| 2a. Signed index (registry plugins) | tag `<id>--v<v>` or `registry--v…` → `publish.yml` | `resolve`, `build`, `sign` (`verify-site --require-packages`), `verify-published` | the website catalog, rebuilt from the verified live `/v1/` by the same run and by every later Pages deployment |
+| 2b. Signed GitHub Release (official plugins) | tag `deckpilot.<name>--v<v>` → `official-release.yml` | two builds compared, two publisher signatures, `release-verify` with the keys pinned in DeckPilot | `official/releases.json`, after `sync-docs.py official-releases` in a reviewed pull request; then the compatibility matrix's *Latest release* |
+| 3. Registry entry of an official plugin | `official-entry.py generate` and `promote` from the verified release (step 2b), then step 2a | [official-marketplace.md](official-marketplace.md) | the website catalog, as in 2a |
+| 4. Bundled in DeckPilot | DeckPilot's own release (`bundled.json`, `released-pins.json`) | DeckPilot's release checks | the matrix's *Shipped in DeckPilot*, once the pin (`tools/deckpilot.env`) moves to that DeckPilot |
+
+Until step 2a or 2b, the matrix shows a new source version only as
+*Source on main* with "(unreleased)", the plugin directory does not list
+it, and a plugin page shows no actions from a manifest the signed index
+does not pin.
+
+### Checks
+
+| Check | Where | Fails on |
+| --- | --- | --- |
+| *Docs in sync* (`tools/check-docs.py`) | `validate.yml`, every pull request and push to `main`; offline but for `git` fetching the pinned DeckPilot | a stale fact, `deckpilot.json` or matrix; `tools/deckpilot.env` not equal to the pinned DeckPilot's `[workspace.package]` version and `PLUGIN_API`, or `deckpilot.json` not equal to its plugin SDK's `LATEST_API_LEVEL`; a bundled release without a record; prose that claims a version as current (a word such as current, latest, newest or now, in either language and any case, or a literal top of a range of levels something implements), names one above the pin or an official plugin version above its latest release, or lists official plugins that are not exactly a set the code defines, unless `tools/docs-allowlist.json` names it with a reason; a broken relative link or anchor; English and Polish pages of different structure |
+| *Website* (`website.yml`) | pull requests | type errors, broken internal links and anchors on the built site, language parity of the routes, the browser tests |
+| *Website manifests* (`tools/website-manifests.py`) | `_website.yml`, every website build | with `--strict`, every build but a pull request's (a deploy included): a manifest of this repository's plugin that cannot be read or fetched at its record's commit, or whose bytes are not the recorded ones; a pull request's build only warns. A record of another repository is skipped with a note |
+| *Published-state drift monitor* (`tools/check-drift.py`) | `refresh-timestamp.yml`, four times a day; not a required check | a DeckPilot release above the pin for more than 7 days; `deckpilot.json` or `official/releases.json` different from GitHub; a version on `main` missing from the live signed index; an external Markdown link that does not answer |
+
+Which checks are required on `main` is the ruleset's (owner-managed).
+
 ## Revocation, yank, deprecation
 
 All are reviewed pull requests by a maintainer, then a `registry--v…` tag:

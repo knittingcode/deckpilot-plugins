@@ -1,0 +1,77 @@
+{
+  "$comment": "Prose that tools/check-docs.py flags but that is right as written: each entry names the file, the rule, a substring of the flagged sentence or table row, and why. An entry that matches nothing fails the check, so this list cannot go stale either.",
+  "allow": [
+    {
+      "file": "docs/plugin-factory.md",
+      "rule": "current-claim",
+      "text": "**Update, 2026-11-17.** Three of the proposals of section 6 are now in DeckPilot",
+      "reason": "a dated note: 'now' is 2026-11-17, and the levels named are where the features came in"
+    },
+    {
+      "file": "docs/plugin-factory.md",
+      "rule": "current-claim",
+      "text": "| `deckpilot.memory` | **Buildable** with plugin API 1.2",
+      "reason": "the level a plugin needs, not a claim about the current DeckPilot"
+    },
+    {
+      "file": "docs/plugin-factory.md",
+      "rule": "plugin-list",
+      "text": "Plugin API 1.9 is the platform on which DeckPilot moved Git, Docker, Workspace, Projects and Workflows",
+      "reason": "history: the five built-in modules moved at plugin API 1.9"
+    },
+    {
+      "file": "website/src/content/docs/en/compatibility.md",
+      "rule": "plugin-list",
+      "text": "Plugin API 1.9 is the platform on which DeckPilot 0.10.0 moved Git, Docker, Workspace, Projects and Workflows",
+      "reason": "history: the five built-in modules moved in DeckPilot 0.10.0"
+    },
+    {
+      "file": "docs/production-readiness.md",
+      "rule": "plugin-list",
+      "text": "| B6 | Reserve the `deckpilot` publisher in the registry |",
+      "reason": "the decision as recorded before the first publication; the file is kept as that record"
+    },
+    {
+      "file": "docs/release-governance.md",
+      "rule": "plugin-list",
+      "text": "- `deckpilot.github` 0.2.1; - `deckpilot.gitlab`, `deckpilot.jira` and `deckpilot.notifications` 0.1.2;",
+      "reason": "the releases of 2026-11-21, a dated record"
+    },
+    {
+      "file": "first-party/markets/README.pl.md",
+      "rule": "current-claim",
+      "text": "pokazuje najnowszy kurs referencyjny pary",
+      "reason": "'najnowszy' is the latest exchange rate, not a version"
+    },
+    {
+      "file": "official/calls/README.md",
+      "rule": "above-pin",
+      "text": "This plugin needs plugin API 1.16",
+      "reason": "held ahead of the pin (official/plugins.json held): says that no DeckPilot provides it yet"
+    },
+    {
+      "file": "official/gitlab/README.md",
+      "rule": "current-claim",
+      "text": "| 0.1.1 | DeckPilot 0.10.0 | Rebuilt with the current plugin SDK",
+      "reason": "version history: the SDK that was current for that release"
+    },
+    {
+      "file": "official/jira/README.md",
+      "rule": "current-claim",
+      "text": "| 0.1.1 | DeckPilot 0.10.0 | Rebuilt with the current plugin SDK",
+      "reason": "version history: the SDK that was current for that release"
+    },
+    {
+      "file": "official/notifications/README.md",
+      "rule": "current-claim",
+      "text": "| 0.1.1 | DeckPilot 0.10.0 | Rebuilt with the current plugin SDK",
+      "reason": "version history: the SDK that was current for that release"
+    },
+    {
+      "file": "first-party/markets/README.md",
+      "rule": "current-claim",
+      "text": "A key bound to **Exchange rate** shows the pair's newest reference rate",
+      "reason": "'newest' is the exchange rate's; plugin API 1.2 is the level the plugin needs, not a claim about the current DeckPilot"
+    }
+  ]
+}

@@ -2,15 +2,23 @@
 """The manifests the website shows actions from (stdlib only; run with
 python3 -I). _website.yml passes OUT as MANIFESTS_DIR.
 
-    website-manifests.py OUT
+    website-manifests.py [--strict] OUT
 
 For every plugin of registry/plugins/ (first-party and official alike), the
 highest recorded version's manifest exactly as it was signed: the file
 `<source.path>/manifest.json` at the version record's `source.commit` of
 this repository (fetched with git when the checkout lacks it), written to
-OUT/<id>/manifest.json. A record whose manifest cannot be read there is
-skipped with a warning; one whose bytes differ from the record's
-`manifest_sha256` is never written. The website shows a manifest only when
+OUT/<id>/manifest.json. One whose bytes differ from the record's
+`manifest_sha256` is never written.
+
+A record of this repository whose manifest cannot be read (the commit
+cannot be fetched, the path is not there, the bytes differ) is a warning,
+and its page then shows no actions; with --strict, which _website.yml
+passes for every build but a pull request's, it fails the run, so a deploy
+never silently drops a plugin's actions. A record whose source is another
+repository (a third-party plugin) is skipped in either mode, with a note:
+this tool fetches only from this repository, and the registry is not open
+to other publishers yet. The website shows a manifest only when
 its sha256 also equals what the signed index pins for the latest version
 (website/src/lib/registry.ts), so a source that moved ahead of the
 published version (an unreleased bump on main) is never shown.
@@ -48,12 +56,20 @@ def show(commit, path):
 
 
 def main(argv):
-    if len(argv) != 2:
+    args = argv[1:]
+    strict = "--strict" in args
+    args = [a for a in args if a != "--strict"]
+    if len(args) != 1 or args[0].startswith("-"):
         print(__doc__, file=sys.stderr)
         return 2
-    out = Path(argv[1])
+    out = Path(args[0])
     out.mkdir(parents=True, exist_ok=True)
-    written = 0
+    written, failed = 0, []
+
+    def problem(text):
+        failed.append(text)
+        print(f"{'error' if strict else 'warning'}: {text}", file=sys.stderr)
+
     for pdir in sorted((ROOT / "registry/plugins").iterdir()):
         pid = pdir.name
         versions = [p for p in (pdir / "versions").glob("*.json") if VERSION.fullmatch(p.name[:-5])]
@@ -62,21 +78,25 @@ def main(argv):
         record = json.loads(max(versions, key=lambda p: semver(p.name[:-5])).read_text(encoding="utf-8"))
         source = record.get("source", {})
         commit, path = source.get("commit", ""), source.get("path", "")
-        if source.get("repository") != REPOSITORY or not COMMIT.fullmatch(commit) or not PATH.fullmatch(path):
-            print(f"warning: {pid}: the record's source is not a path of {REPOSITORY} at a commit", file=sys.stderr)
+        if source.get("repository") != REPOSITORY:
+            print(f"note: {pid}: its source is {source.get('repository')!r}, not {REPOSITORY}; "
+                  "its page shows no actions", file=sys.stderr)
+            continue
+        if not COMMIT.fullmatch(commit) or not PATH.fullmatch(path):
+            problem(f"{pid}: the record's source is not a path of {REPOSITORY} at a commit")
             continue
         data = show(commit, f"{path}/manifest.json")
         if data is None:
-            print(f"warning: {pid}: {path}/manifest.json at {commit[:12]} cannot be read", file=sys.stderr)
+            problem(f"{pid}: {path}/manifest.json at {commit[:12]} cannot be read (or fetched)")
             continue
         if hashlib.sha256(data).hexdigest() != record.get("manifest_sha256"):
-            print(f"warning: {pid}: {path}/manifest.json at {commit[:12]} is not the recorded manifest", file=sys.stderr)
+            problem(f"{pid}: {path}/manifest.json at {commit[:12]} is not the recorded manifest")
             continue
         (out / pid).mkdir(exist_ok=True)
         (out / pid / "manifest.json").write_bytes(data)
         written += 1
     print(f"website manifests: {written} signed manifest(s) in {out}")
-    return 0
+    return 1 if strict and failed else 0
 
 
 if __name__ == "__main__":

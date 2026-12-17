@@ -321,6 +321,7 @@ export const pl: Dictionary = {
     errorTitle: 'Wyszukiwanie jest niedostępne',
     errorText: 'Nie udało się wczytać indeksu wyszukiwania, dlatego widoczne są wszystkie wtyczki. Odśwież stronę, aby spróbować ponownie.',
     registryInfo: 'Indeks rejestru nr {seq}, wygenerowany {date}.',
+    registrySource: 'Zbudowany ze sprawdzonych rekordów z commita',
   },
 
   plugin: {
