@@ -10,7 +10,7 @@
 [package]
 name = "deckpilot-jira"
 description = "DeckPilot's first-party Jira plugin: read-only issues, saved filters and your assignments"
-version = "0.1.2"
+version = "0.1.3"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

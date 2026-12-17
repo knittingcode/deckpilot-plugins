@@ -15,7 +15,7 @@
 [package]
 name = "deckpilot-workspace"
 description = "DeckPilot's first-party Workspace plugin: a project's repository in an editor and its pages in the browser"
-version = "0.1.1"
+version = "0.1.2"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
