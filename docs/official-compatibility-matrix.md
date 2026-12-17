@@ -11,7 +11,7 @@ The eleven plugins DeckPilot bundles, as this repository builds, signs and
 | --- | --- |
 | DeckPilot version (pin) | 0.22.1 |
 | Plugin API | 1.15 |
-| DeckPilot commit (`tools/deckpilot.env`) | `aefaa9c91a5ff4b653498eb872f698cc8e5fe6df` |
+| DeckPilot commit (`tools/deckpilot.env`) | `64357be3d7814ea1a454f6498b8ae61c618fedcc` |
 | SDK pin (`official/Cargo.toml` rev) | `8dc27d5a52d0fd9407644fc9562840f458063373` |
 | Publisher keys pinned in DeckPilot | 2 (threshold 2): `BDCDC80985EB60B5`, `8C3C4E42700FA702` |
 | Privileged-kinds gate | open |
