@@ -7,7 +7,7 @@ order: 3
 
 `deckpilot-plugin-sdk` to crate Rusta, za pomocą którego piszesz wtyczkę. Deklaruje wtyczkę i jej akcje, sprawdza parametry, zanim uruchomi się twój kod, opakowuje każdą funkcję hosta (capability) z ABI gościa 1 w typowaną metodę i generuje eksporty WebAssembly. Ta strona jest mapą crate'a; pozostałe strony omawiają szczegółowo każdą jego część.
 
-> **Status:** Crate ma wersję 0.1.0, implementuje API wtyczek od 1.0 do 1.9 (DeckPilot 0.10.0 udostępnia 1.9; dodatki 1.9 poza `Context::profile` są przeznaczone wyłącznie dla własnych wtyczek DeckPilota dołączonych do aplikacji) i ABI gościa 1 i nie jest opublikowany w crates.io. Jak dodać go jako zależność, opisuje strona [Pierwsze kroki](../getting-started/#skąd-wziąć-sdk). Dopóki ma wersję 0.x, wersja minor może zmienić API w Ruście.
+> **Status:** Crate ma wersję 0.1.0, implementuje API wtyczek od 1.0 do <!--fact:sdk.latest-api-->1.15<!--/fact--> i ABI gościa 1 według stanu DeckPilota <!--fact:pin.vlink-->[v0.22.1](https://github.com/knittingcode/deckpilot/releases/tag/v0.22.1)<!--/fact--> (który udostępnia API wtyczek <!--fact:pin.api-->1.15<!--/fact-->; dodatki 1.9 poza `Context::profile` oraz późniejsze dodatki tak oznaczone w [Zgodności](../compatibility/#enginespluginapi) są przeznaczone wyłącznie dla własnych wtyczek DeckPilota dołączonych do aplikacji) i nie jest opublikowany w crates.io. Jak dodać go jako zależność, opisuje strona [Pierwsze kroki](../getting-started/#skąd-wziąć-sdk). Dopóki ma wersję 0.x, wersja minor może zmienić API w Ruście.
 
 ## Cała wtyczka
 
@@ -140,7 +140,7 @@ Poza WebAssembly wywołanie funkcji hosta, które nie przechodzi przez `MockHost
 | --- | --- | --- |
 | `deckpilot_plugin_sdk::SDK_VERSION` | `0.1.0` | Wersja samego crate'a |
 | `deckpilot_plugin_sdk::API_LEVEL` | 1.0 | Poziom API wtyczek, którego wtyczka wymaga, jeśli nie wywołuje `Plugin::requires_api`; manifest deklaruje wtedy `"pluginApi": "^1.0"` |
-| `deckpilot_plugin_sdk::LATEST_API_LEVEL` | 1.9 | Najwyższy poziom API wtyczek, który implementuje SDK (w commicie DeckPilota v0.10.0) |
+| `deckpilot_plugin_sdk::LATEST_API_LEVEL` | <!--fact:sdk.latest-api-->1.15<!--/fact--> | Najwyższy poziom API wtyczek, który implementuje SDK (w commicie DeckPilota <!--fact:pin.vlink-->[v0.22.1](https://github.com/knittingcode/deckpilot/releases/tag/v0.22.1)<!--/fact-->) |
 | `deckpilot_plugin_sdk::CONTROLS_API_LEVEL` | 1.3 | Poziom, który wprowadził `Action::controls` |
 | `deckpilot_plugin_sdk::DIALOGS_API_LEVEL` | 1.5 | Poziom, który wprowadził `Context::dialog` |
 | `deckpilot_plugin_sdk::LOCALIZATION_API_LEVEL` | 1.6 | Poziom, który wprowadził `Context::locale` i `Context::t` |

@@ -74,7 +74,12 @@ jobs:
         run: |
           if [ -n "$REGISTRY_ARTIFACT" ]; then
             export REGISTRY_DIR="$RUNNER_TEMP/registry/$REGISTRY_PATH"
-            export MANIFESTS_DIR="$GITHUB_WORKSPACE/plugins"
+            # The signed manifests (each plugin's latest version record:
+            # source path at source commit, first-party and official alike);
+            # a page shows actions only from a manifest whose sha256 the
+            # signed index pins.
+            python3 -I "$GITHUB_WORKSPACE/tools/website-manifests.py" "$RUNNER_TEMP/manifests"
+            export MANIFESTS_DIR="$RUNNER_TEMP/manifests"
             [ "$REGISTRY_VERIFIED" = true ] && export REGISTRY_TRUST=verified
             if [ -f "$REGISTRY_DIR/timestamp.json" ]; then
               echo "Catalog: registry $(jq -c '{seq, keys_version}' "$REGISTRY_DIR/timestamp.json")" >> "$GITHUB_STEP_SUMMARY"

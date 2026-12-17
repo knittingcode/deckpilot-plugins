@@ -17,9 +17,10 @@
  *                    `fixture`   test data. The build marks every page and
  *                                the deploy pipeline refuses the output.
  *   MANIFESTS_DIR    directory with <id>/manifest.json copies (the
- *                    repository's plugins/). A manifest is used only when
- *                    its sha256 equals the `manifest_sha256` the signed
- *                    registry pins for the plugin's latest version.
+ *                    signed manifests, tools/website-manifests.py). A
+ *                    manifest is used only when its sha256 equals the
+ *                    `manifest_sha256` the signed registry pins for the
+ *                    plugin's latest version.
  *
  * Signatures are verified by the caller, with DeckPilot's client code. This
  * module re-checks the hash chain a client checks after that (timestamp ->
@@ -252,6 +253,18 @@ export function satisfies(version: string, range: string): boolean {
         return c === 0;
     }
   });
+}
+
+/**
+ * Whether a host plugin API level (`MAJOR.MINOR`) satisfies a manifest's
+ * `engines.pluginApi` (`^MAJOR.MINOR`: the same major, at least this
+ * minor), as DeckPilot's agent decides it. Any other form does not.
+ */
+export function apiSatisfies(host: string, range: string): boolean {
+  const h = /^(\d+)\.(\d+)$/.exec(host);
+  const r = /^\^(\d+)\.(\d+)$/.exec(range);
+  if (!h || !r) return false;
+  return Number(h[1]) === Number(r[1]) && Number(h[2]) >= Number(r[2]);
 }
 
 function toVersion(raw: unknown, what: string): PluginVersion {

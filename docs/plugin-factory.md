@@ -216,16 +216,17 @@ conditions the client checks before any download
 `deckpilot.*` plugin, and `add-version` also checks the authorizing key set
 and the verified publisher. `tools/first-party.sh` and
 `tools/build-plugin.sh` pass it; the earlier `deckpilot-test` workaround is
-gone. The agent never takes the plugins it bundles (`deckpilot.docker`,
-`deckpilot.git`, `deckpilot.github`, `deckpilot.gitlab`, `deckpilot.jira`,
-`deckpilot.notifications`, `deckpilot.projects`, `deckpilot.workflows`,
-`deckpilot.workspace`) from any registry; *Submission rules* and
-`tools/first-party.sh check` refuse them here.
+gone. The plugins DeckPilot bundles (<!--fact:bundled.ids-->`deckpilot.docker`, `deckpilot.git`, `deckpilot.github`, `deckpilot.gitlab`, `deckpilot.jira`, `deckpilot.key-effects`, `deckpilot.notifications`, `deckpilot.projects`, `deckpilot.scripts`, `deckpilot.workflows` and `deckpilot.workspace`<!--/fact-->) are not
+first-party submissions: *Submission rules* and `tools/first-party.sh
+check` refuse their ids here. Their sources are in `official/`; DeckPilot
+<!--fact:registry.min-host-->0.11.0<!--/fact--> and later take one from a registry only as an
+official release signed by the pinned publisher keys, and only the
+non-privileged ones are listed ([official-marketplace.md](official-marketplace.md)).
 
-What still blocks a user install is **B1**: no production keys exist
-(U-10, U-12 in [production-readiness.md](production-readiness.md)), and
-no version is recorded. With test roots it works only in an agent started
-with those roots (`docs/marketplace/local-testing.md`).
+Production keys exist since key set 1 (2026-11-17), and the first-party
+plugins with a version record under `registry/plugins/` are published.
+With test roots an install works only in an agent started with those roots
+(`docs/marketplace/local-testing.md`).
 
 ## 5. External data providers
 

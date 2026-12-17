@@ -1,5 +1,5 @@
-import { DECKPILOT_VERSIONS } from '@/data/site';
-import { platformsOf, satisfies, type CatalogPlugin } from './registry';
+import { DECKPILOT_VERSIONS, runs } from '@/data/site';
+import { platformsOf, type CatalogPlugin } from './registry';
 
 /** One plugin in the build-time search index (plugins/search.json). */
 export type SearchEntry = {
@@ -8,7 +8,10 @@ export type SearchEntry = {
   text: string;
   categories: string[];
   platforms: string[];
-  /** The public DeckPilot versions inside the plugin's `engines.deckpilot` range. */
+  /**
+   * The published DeckPilot versions that run the plugin's latest version:
+   * inside its `engines.deckpilot` range and providing its `engines.pluginApi`.
+   */
   deckpilot: string[];
 };
 
@@ -30,6 +33,6 @@ export function searchEntry(plugin: CatalogPlugin): SearchEntry {
     ),
     categories: plugin.categories,
     platforms: [...platformsOf(plugin.latest)],
-    deckpilot: DECKPILOT_VERSIONS.filter((v) => satisfies(v.version, plugin.latest.engines.deckpilot)).map((v) => v.version),
+    deckpilot: DECKPILOT_VERSIONS.filter((v) => runs(v, plugin.latest.engines)).map((v) => v.version),
   };
 }

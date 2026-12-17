@@ -1,11 +1,19 @@
 # Production readiness: owner checklist
 
-This is what the owner has to do, in order, before the first production
+> **Status: done; kept as the record.** The first production publication
+> followed this checklist (key set 1 and the first signed index on
+> 2026-11-17; the official plugins' first signed releases on 2026-11-21).
+> The current state is in the [README](../README.md) and
+> [publishing.md](publishing.md); what remains before other publishers can
+> submit is "Before opening the registry to the public" below.
+
+This is what the owner had to do, in order, before the first production
 publication of the registry. Only the owner (the `knittingcode` account) can
-do any of it. Nothing on this list has been done yet. Today the repository
-has no keys, no secrets, no `registry-*` environments, no repository
-variables, no tags and no releases. Pages serves the Marketplace website
-and, as its whole registry, the status file `/v1/README.txt`.
+do any of it. When it was written, nothing on this list had been done: the
+repository had no keys, no secrets, no `registry-*` environments, no
+repository variables, no tags and no releases, and Pages served the
+Marketplace website and, as its whole registry, the status file
+`/v1/README.txt`.
 
 The list was checked against this repository's workflows (`publish.yml`,
 `_site.yml`, `pages.yml`, `refresh-timestamp.yml`) and `tools/`. It was

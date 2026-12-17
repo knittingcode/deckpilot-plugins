@@ -73,16 +73,16 @@ when, before any download:
 
 The online index key alone therefore cannot open the namespace: it takes
 the offline root ceremony. Every other reserved publisher stays refused.
-The plugins the application bundles (`deckpilot.docker`,
-`deckpilot.git`, `deckpilot.github`, `deckpilot.gitlab`,
-`deckpilot.jira`, `deckpilot.notifications`, `deckpilot.projects`,
-`deckpilot.workflows`, `deckpilot.workspace`) keep their pinned-digest
-trust in the application bundle. The agent takes one from a registry only
-as a release signed by the first-party publisher keys compiled into it,
-verified before install, and refuses it before any download while no
-publisher key is pinned (none is; knittingcode/deckpilot#378). This
-registry does not serve them: *Submission rules* refuses records for them. Only the owner's pull
-requests may change `deckpilot.*` records.
+The plugins the application bundles (<!--fact:bundled.ids-->`deckpilot.docker`, `deckpilot.git`, `deckpilot.github`, `deckpilot.gitlab`, `deckpilot.jira`, `deckpilot.key-effects`, `deckpilot.notifications`, `deckpilot.projects`, `deckpilot.scripts`, `deckpilot.workflows` and `deckpilot.workspace`<!--/fact-->) keep their
+pinned-digest trust in the application bundle. The agent takes one from a
+registry only as a release signed by the first-party publisher keys
+compiled into it (two, threshold 2, since DeckPilot
+<!--fact:registry.min-host-->0.11.0<!--/fact-->), verified before install
+(knittingcode/deckpilot#378). This registry serves only the ones without a
+privileged kind, promoted from verified releases
+([official-marketplace.md](official-marketplace.md)); *Submission rules*
+refuses community records for them. Only the owner's pull requests may
+change `deckpilot.*` records.
 
 Withdrawing the authorization is `keyset rotate --no-first-party`, signed
 by a root, published together with a `revoke` (or `yank`) of every offered

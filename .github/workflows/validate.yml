@@ -63,6 +63,8 @@ jobs:
         run: tools/tests/test-official-release.sh
       - name: Tests of the publisher pin check
         run: python3 -I tools/tests/test_check_publisher_pin.py
+      - name: Tests of the published-facts generator (release records, Markdown facts, DeckPilot release data)
+        run: python3 -I tools/tests/test_sync_docs.py
       - name: Tests of the hygiene rules (storefront media)
         run: python3 -I tools/tests/test_check_hygiene.py
       - name: Tests of the storefront schemas and checks

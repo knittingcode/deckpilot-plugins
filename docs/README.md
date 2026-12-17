@@ -4,7 +4,7 @@
 | --- | --- |
 | [architecture.md](architecture.md) | What lives where, what is built where, the workflows |
 | [publishing.md](publishing.md) | From pull request to signed registry entry; release tags; owner setup |
-| [production-readiness.md](production-readiness.md) | The owner's ordered checklist before the first production publication: decisions, key ceremony, environments, variables, DeckPilot's side, a test publication |
+| [production-readiness.md](production-readiness.md) | The owner's ordered checklist that led to the first production publication (done, kept as the record), and what remains before the registry opens to the public |
 | [trust-model.md](trust-model.md) | Roles and keys, client checks, freshness, rollback and freeze protection, revocation, rotation |
 | [review-policy.md](review-policy.md) | What a reviewer checks before approving |
 | [storefront.md](storefront.md) | Marketplace listings (`listing.json`, media), the owner's editorial placements, the asset rules, the rollout stages and their sign-off |
@@ -16,7 +16,7 @@
 | [../official/README.md](../official/README.md) | The official plugins (the ones DeckPilot bundles): their pinned SDK, reproducible build, permission policy, publisher signature and release workflow |
 | [official-marketplace.md](official-marketplace.md) | Official plugins as Marketplace entries: generated only from a verified release, the refusals, the procedure after a release, what promotion still needs, the tests |
 | [scripts-supply-chain-review.md](scripts-supply-chain-review.md) | Independent supply-chain review of the C code in `deckpilot.scripts` (QuickJS-NG via rquickjs, the vendored wasi-libc): provenance verified byte for byte, licenses, advisories, reproducibility, the sandbox boundary; verdict and findings |
-| [official-compatibility-matrix.md](official-compatibility-matrix.md) | Generated: host, plugin API, SDK pin, and each official plugin's version, permissions, dependencies, signature and Marketplace status |
+| [official-compatibility-matrix.md](official-compatibility-matrix.md) | Generated: host, plugin API, SDK pin, and each official plugin's latest release, source version, permissions, dependencies, signature and Marketplace status |
 
 Contributor guide: [../CONTRIBUTING.md](../CONTRIBUTING.md). Reporting a
 malicious plugin or a vulnerability: [../SECURITY.md](../SECURITY.md).

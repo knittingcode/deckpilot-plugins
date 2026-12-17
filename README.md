@@ -21,16 +21,19 @@ local-first Stream Deck controller and automation app.
 > <https://knittingcode.github.io/deckpilot-plugins/v1/> (key set 1: two
 > offline roots, 1-of-2; index and timestamp keys in protected
 > environments; the timestamp is re-signed daily). It serves DeckPilot's own
-> first-party plugins, published through `publish.yml`. The registry is
+> plugins, published through `publish.yml`. The registry is
 > not open to other publishers yet. DeckPilot installs them from its
 > Marketplace since 0.7.0, the first release with plugin support. The
-> current release is
-> [0.10.0](https://github.com/knittingcode/deckpilot/releases/tag/v0.10.0)
-> (plugin API 1.9). Its Marketplace opens from the toolbar, and installed
-> plugins are managed in Settings › Plugins. Git, Docker, Workspace,
-> Projects, GitHub, GitLab, Jira and Workflows are now DeckPilot's own
-> plugins bundled with the app; they never come from this registry. What
-> remains before the registry opens to the public:
+> current release is <!--fact:deckpilot.current.link-->[0.22.1](https://github.com/knittingcode/deckpilot/releases/tag/v0.22.1)<!--/fact--> (plugin API
+> <!--fact:deckpilot.current.api-->1.15<!--/fact-->). Its Marketplace opens from the toolbar.
+> DeckPilot bundles <!--fact:bundled.count-->11<!--/fact--> of its own plugins with the app
+> (<!--fact:bundled.names.en-->Docker, Git, GitHub, GitLab, Jira, Key Effects, Notifications, Projects, Scripts, Workflows and Workspace<!--/fact-->), whose sources and signed releases are in
+> [`official/`](official/README.md); DeckPilot <!--fact:registry.min-host-->0.11.0<!--/fact--> and
+> later can also update the ones without a privileged permission from this
+> registry, only as releases signed by DeckPilot's publisher keys. Which
+> versions are released, bundled and listed:
+> [docs/official-compatibility-matrix.md](docs/official-compatibility-matrix.md).
+> What remains before the registry opens to the public:
 > [docs/production-readiness.md](docs/production-readiness.md) ("Before
 > opening the registry to the public").
 
@@ -74,6 +77,9 @@ from one pinned DeckPilot commit (`tools/deckpilot.env`).
 | --- | --- |
 | [`registry/`](registry/) | Reviewed source data: publishers, plugin listings, version records, revocations |
 | [`plugins/`](plugins/) | One directory per plugin: build recipe and manifest. [`plugins/examples/`](plugins/examples/) holds CI fixtures that are never published |
+| [`first-party/`](first-party/README.md) | Sources of DeckPilot's own independently installable plugins, published through the registry |
+| [`official/`](official/README.md) | Sources of the plugins DeckPilot bundles, released as signed GitHub Releases (`official/releases.json` records them) |
+| [`pages/`](pages/) | The fallback `/v1/README.txt` Pages serves only while no signed registry exists |
 | [`keys/`](keys/) | Public trust material: the roots and the root-signed key sets |
 | [`schemas/`](schemas/) | DeckPilot's JSON schemas, pinned to the DeckPilot commit |
 | [`tools/`](tools/) | Build, validation and publishing scripts used by CI |

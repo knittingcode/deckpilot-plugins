@@ -1,3 +1,13 @@
+import { BUNDLED_PLUGINS, CURRENT_RELEASE, FIRST_RELEASE, listOf, REGISTRY_MIN_HOST } from '@/data/site';
+
+// Published facts come from generated data (src/data/deckpilot.json,
+// tools/sync-docs.py), never from a literal: the current release, its
+// plugin API, the first release with plugin support, the bundled plugins.
+const CURRENT = CURRENT_RELEASE.version;
+const API = CURRENT_RELEASE.pluginApi;
+const FIRST = FIRST_RELEASE.version;
+const BUNDLED = listOf(BUNDLED_PLUGINS.map((p) => p.name.en), 'and');
+
 /**
  * English: the reference dictionary. Its shape is the `Dictionary` type, so
  * every other language must provide exactly the same keys.
@@ -39,7 +49,7 @@ export const en = {
 
   status: {
     badge: 'Registry live',
-    short: 'The signed plugin registry is live. DeckPilot 0.10.0, the current release, installs plugins from its Marketplace; 0.7.0 was the first release with plugin support.',
+    short: `The signed plugin registry is live. DeckPilot ${CURRENT}, the current release, installs plugins from its Marketplace; ${FIRST} was the first release with plugin support.`,
   },
 
   footer: {
@@ -72,7 +82,7 @@ export const en = {
   home: {
     title: 'DeckPilot Plugin Marketplace: make your Stream Deck work your way',
     description:
-      'Extend DeckPilot with independently installable plugins: a signed registry, sandboxed WebAssembly plugins, explicit permissions. Available since DeckPilot 0.7.0.',
+      `Extend DeckPilot with independently installable plugins: a signed registry, sandboxed WebAssembly plugins, explicit permissions. Available since DeckPilot ${FIRST}.`,
     hero: {
       headline: 'Make your Stream Deck work your way.',
       lead: 'The Marketplace extends DeckPilot with independently installable plugins: new actions for the services and tools you use, each one sandboxed and limited to the permissions you approve.',
@@ -208,7 +218,7 @@ export const en = {
         },
         {
           q: 'Can I install plugins today?',
-          a: 'Yes, with DeckPilot 0.7.0, the first release with plugin support, or later; the current release is 0.10.0. Plugins are on by default. The plugins listed on this site are published in the signed registry, and DeckPilot installs them from its Marketplace. Git, Docker, Workspace, Projects, GitHub, GitLab, Jira and Workflows, and DeckPilot’s notifications, are DeckPilot’s own plugins bundled with the app. DeckPilot 0.6.0 does not include plugin support.',
+          a: `Yes, with DeckPilot ${FIRST}, the first release with plugin support, or later; the current release is ${CURRENT}. Plugins are on by default. The plugins listed on this site are published in the signed registry, and DeckPilot installs them from its Marketplace. ${BUNDLED} are DeckPilot’s own plugins bundled with the app; DeckPilot ${REGISTRY_MIN_HOST} and later can also update the ones listed on this site from the registry. DeckPilot 0.6.0 does not include plugin support.`,
         },
         {
           q: 'How does installing a plugin work?',
@@ -308,7 +318,7 @@ export const en = {
     emptyStatus: [
       'The signed production registry is live, and its timestamp is re-signed daily.',
       'It publishes DeckPilot’s own plugins. It is not open to other publishers yet.',
-      'DeckPilot 0.7.0 is the first release with plugin support, and 0.10.0 is the current release. DeckPilot 0.6.0 does not include plugin support.',
+      `DeckPilot ${FIRST} is the first release with plugin support, and ${CURRENT} is the current release. DeckPilot 0.6.0 does not include plugin support.`,
     ],
     emptyStatusLink: 'What remains before the registry opens to other publishers',
     errorTitle: 'Search is unavailable',
@@ -342,8 +352,11 @@ export const en = {
       'DeckPilot shows these before the plugin is enabled, and the plugin stays disabled until you grant them. You can revoke a permission at any time.',
     noPermissions: 'This plugin requests no permissions. Its actions run entirely inside the sandbox.',
     install: 'How to install',
+    installFirst:
+      'Install DeckPilot {minimum} or later, the first release this version runs on; the current release is {current}. Plugins are on by default.',
+    installNoRelease:
+      'No published DeckPilot release runs this version yet (the current release is {current}); DeckPilot does not offer it until one does.',
     installSteps: [
-      'Install DeckPilot 0.7.0 or later; the current release is 0.10.0. 0.7.0 is the first release with plugin support, and plugins are on by default.',
       'Open the Marketplace in DeckPilot and find {name}. Since DeckPilot 0.8.0 the Marketplace opens from the toolbar; in 0.7.0 it is under Settings › Extensions › Plugins.',
       'Review the requested permissions and install. DeckPilot verifies the registry’s signatures and the package’s sha256 and size before installing.',
       'Enable the plugin and grant its permissions. A plugin is installed disabled and can do nothing until then.',
@@ -464,9 +477,9 @@ export const en = {
     previous: 'Previous',
     next: 'Next',
     pagination: 'Previous and next page',
-    statusTitle: 'DeckPilot 0.10.0 supports plugin API 1.9',
+    statusTitle: `DeckPilot ${CURRENT} supports plugin API ${API}`,
     status:
-      'Plugin support exists since DeckPilot 0.7.0, with plugins on by default; 0.10.0, the current release, provides plugin API 1.9, whose newest additions are for DeckPilot’s own bundled plugins only. The signed registry is live and publishes DeckPilot’s own plugins; it is not open to other publishers yet. The SDK is 0.x and not published as a package, so its Rust API can still change.',
+      `Plugin support exists since DeckPilot ${FIRST}, with plugins on by default; ${CURRENT}, the current release, provides plugin API ${API}; some of its additions are for DeckPilot’s own bundled plugins only. The signed registry is live and publishes DeckPilot’s own plugins; it is not open to other publishers yet. The SDK is 0.x and not published as a package, so its Rust API can still change.`,
     verified: 'Checked against DeckPilot at commit {commit}.',
     source: 'Canonical SDK documentation in the DeckPilot repository',
   },

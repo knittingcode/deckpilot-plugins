@@ -8,9 +8,10 @@ Marketplace, and how the owner places plugins on the Discover page
 > the publish pipeline can sign a storefront, but it does so only once the
 > owner sets the repository variable `REGISTRY_STOREFRONT_ENABLED` to `true`
 > (rollout stage 4 below). Unset or `false`, publication signs exactly what
-> it signed before storefronts. Released DeckPilot versions (up to v0.12)
-> never request a storefront. Until stage 4 a listing has no effect on any
-> client.
+> it signed before storefronts. DeckPilot requests a storefront since
+> v0.13.0 (stage 3 below); older releases never do, and while none is
+> published every release shows the catalog-only Discover. Until stage 4 a
+> listing has no effect on any client.
 
 ## Who writes what
 

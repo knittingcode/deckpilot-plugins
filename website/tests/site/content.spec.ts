@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
+import { CURRENT, FIRST } from '../published';
 
 /** The ids of the plugins this build was made with (empty without a registry tree). */
 async function catalogIds(request: APIRequestContext): Promise<string[]> {
@@ -31,7 +32,7 @@ test.describe('homepage', () => {
   test('states the release status and shows no invented plugins', async ({ page, request }) => {
     const ids = await catalogIds(request);
     await page.goto('en/');
-    await expect(page.locator('#status')).toContainText('DeckPilot 0.10.0, the current release, installs plugins from its Marketplace; 0.7.0 was the first release with plugin support');
+    await expect(page.locator('#status')).toContainText(`DeckPilot ${CURRENT}, the current release, installs plugins from its Marketplace; ${FIRST} was the first release with plugin support`);
     await expect(page.locator('#status')).not.toContainText('next DeckPilot release');
     if (ids.length === 0) {
       await expect(page.locator('#featured')).toContainText('No plugins in this build');

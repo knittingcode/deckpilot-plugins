@@ -4,7 +4,7 @@ import Badge from '@/components/Badge.astro';
 import Notice from '@/components/Notice.astro';
 import PermissionList from '@/components/PermissionList.astro';
 import PluginIcon from '@/components/PluginIcon.astro';
-import { DECKPILOT_VERSIONS, REPO_PLUGINS } from '@/data/site';
+import { CURRENT_RELEASE, firstCompatible, REPO_PLUGINS } from '@/data/site';
 import { fill, t, type Lang } from '@/i18n';
 import Base from '@/layouts/Base.astro';
 import { formatDate, formatSize, isoDate } from '@/lib/format';
@@ -17,8 +17,11 @@ const { plugin, lang } = Astro.props;
 const dict = t(lang);
 const p = dict.plugin;
 const latest = plugin.latest;
-const current = DECKPILOT_VERSIONS[0];
+const current = CURRENT_RELEASE;
 const compatible = satisfies(current.version, latest.engines.deckpilot);
+// The install hint names the first published release that runs this
+// version (its engines.deckpilot range and engines.pluginApi), not a fixed one.
+const minimum = firstCompatible(latest.engines);
 const platforms = platformsOf(latest);
 const categoryNames = dict.categories as Record<string, { name: string } | undefined>;
 const github = (repository: string) => `https://github.com/${repository}`;
@@ -216,6 +219,11 @@ const paragraphs = plugin.description.split(/\n{2,}/).map((text) => text.trim())
             ) : (
               <>
                 <ol class="mt-4 grid list-decimal gap-3 pl-5 text-muted">
+                  <li>
+                    {minimum
+                      ? fill(p.installFirst, { minimum: minimum.version, current: current.version })
+                      : fill(p.installNoRelease, { current: current.version })}
+                  </li>
                   {p.installSteps.map((step) => (
                     <li>{fill(step, { name: plugin.name })}</li>
                   ))}

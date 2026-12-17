@@ -7,7 +7,7 @@ order: 3
 
 `deckpilot-plugin-sdk` is the Rust crate you write a plugin with. It declares the plugin and its actions, checks parameters before your code runs, wraps every capability of guest ABI 1 in a typed method, and generates the WebAssembly exports. This page is a map of the crate; the other pages go into each part.
 
-> **Status:** The crate is version 0.1.0, implements plugin API 1.0 to 1.9 (DeckPilot 0.10.0 provides 1.9; the 1.9 additions except `Context::profile` are only for DeckPilot's own bundled plugins) and guest ABI 1, and is not published to crates.io. See [Getting started](../getting-started/#how-you-get-the-sdk) for how to depend on it. While it is 0.x, a minor version may change the Rust API.
+> **Status:** The crate is version 0.1.0, implements plugin API 1.0 to <!--fact:sdk.latest-api-->1.15<!--/fact--> and guest ABI 1 as of DeckPilot <!--fact:pin.vlink-->[v0.22.1](https://github.com/knittingcode/deckpilot/releases/tag/v0.22.1)<!--/fact--> (which provides plugin API <!--fact:pin.api-->1.15<!--/fact-->; the 1.9 additions except `Context::profile` and the later additions that [Compatibility](../compatibility/#enginespluginapi) marks so are only for DeckPilot's own bundled plugins), and is not published to crates.io. See [Getting started](../getting-started/#how-you-get-the-sdk) for how to depend on it. While it is 0.x, a minor version may change the Rust API.
 
 ## A whole plugin
 
@@ -140,7 +140,7 @@ Outside WebAssembly, a capability call that does not go through a `MockHost` fai
 | --- | --- | --- |
 | `deckpilot_plugin_sdk::SDK_VERSION` | `0.1.0` | The crate's own version |
 | `deckpilot_plugin_sdk::API_LEVEL` | 1.0 | The plugin API level a plugin needs unless it calls `Plugin::requires_api`; the manifest then declares `"pluginApi": "^1.0"` |
-| `deckpilot_plugin_sdk::LATEST_API_LEVEL` | 1.9 | The highest plugin API level the SDK implements (at the DeckPilot v0.10.0 commit) |
+| `deckpilot_plugin_sdk::LATEST_API_LEVEL` | <!--fact:sdk.latest-api-->1.15<!--/fact--> | The highest plugin API level the SDK implements (at the commit of DeckPilot <!--fact:pin.vlink-->[v0.22.1](https://github.com/knittingcode/deckpilot/releases/tag/v0.22.1)<!--/fact-->) |
 | `deckpilot_plugin_sdk::CONTROLS_API_LEVEL` | 1.3 | The level that introduced `Action::controls` |
 | `deckpilot_plugin_sdk::DIALOGS_API_LEVEL` | 1.5 | The level that introduced `Context::dialog` |
 | `deckpilot_plugin_sdk::LOCALIZATION_API_LEVEL` | 1.6 | The level that introduced `Context::locale` and `Context::t` |

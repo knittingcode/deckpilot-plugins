@@ -7,7 +7,7 @@ order: 14
 
 Autorzy wtyczek niczego nie podpisują. Nie ma klucza autora, certyfikatu do kupienia ani pliku podpisu w pakiecie. Podpisywany jest rejestr: niewielki zbiór statycznych dokumentów, które przypinają każdy opublikowany pakiet przez jego sha256 i rozmiar. Ta strona wyjaśnia, kto co podpisuje i co klient DeckPilota weryfikuje, zanim zainstaluje wtyczkę.
 
-> **Status:** Rejestr produkcyjny pod adresem `https://knittingcode.github.io/deckpilot-plugins/v1/` jest podpisany zestawem kluczy 1: dwoma kluczami głównymi przechowywanymi offline, z progiem 1 z 2, oraz osobnymi kluczami indeksu i znacznika czasu. Znacznik czasu jest codziennie podpisywany na nowo. Publiczne klucze główne znajdują się w pliku [`keys/roots.json`](https://github.com/knittingcode/deckpilot-plugins/blob/main/keys/roots.json) repozytorium rejestru, z identyfikatorami kluczy `131875735F6B6F06` i `9D7D888C7D407086`. DeckPilot 0.7.0, pierwsze wydanie z obsługą wtyczek, i każde kolejne wydanie aż do bieżącego 0.10.0 mają je wbudowane.
+> **Status:** Rejestr produkcyjny pod adresem `https://knittingcode.github.io/deckpilot-plugins/v1/` jest podpisany zestawem kluczy 1: dwoma kluczami głównymi przechowywanymi offline, z progiem 1 z 2, oraz osobnymi kluczami indeksu i znacznika czasu. Znacznik czasu jest codziennie podpisywany na nowo. Publiczne klucze główne znajdują się w pliku [`keys/roots.json`](https://github.com/knittingcode/deckpilot-plugins/blob/main/keys/roots.json) repozytorium rejestru, z identyfikatorami kluczy `131875735F6B6F06` i `9D7D888C7D407086`. DeckPilot 0.7.0, pierwsze wydanie z obsługą wtyczek, i każde kolejne wydanie aż do bieżącego <!--fact:deckpilot.current-->0.22.1<!--/fact--> mają je wbudowane.
 
 ## Co dostarcza autor
 
