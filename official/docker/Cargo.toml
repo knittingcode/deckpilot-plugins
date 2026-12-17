@@ -13,7 +13,7 @@
 [package]
 name = "deckpilot-docker"
 description = "DeckPilot's first-party Docker plugin: availability, containers, Compose projects and bounded logs"
-version = "0.1.1"
+version = "0.1.2"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

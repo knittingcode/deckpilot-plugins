@@ -13,7 +13,7 @@
 [package]
 name = "deckpilot-git"
 description = "DeckPilot's first-party Git plugin: status, branch, changes, last commit and remote state of repositories"
-version = "0.1.1"
+version = "0.1.2"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
