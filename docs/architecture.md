@@ -160,7 +160,7 @@ or `workflow_run`; no caches; timeouts on every job; untrusted values reach
 | Id | Decision | Here |
 | --- | --- | --- |
 | U-1 | JavaScript engine build | Not needed for v1: the artifact is an ABI 1 `plugin.wasm` built from Rust (DeckPilot's artifact contract); a JavaScript SDK would produce the same artifact |
-| U-8 | Single maintainer | One maintainer; the owner merges through the ruleset's pull-request-only admin bypass. A second maintainer is recommended before the registry opens |
+| U-8 | Single maintainer | One maintainer; since 2026-12-17 the ruleset on `main` requires no approving review and has no bypass actor, and an independent review is recorded in each of the owner's pull requests ([review-policy.md](review-policy.md)). A second maintainer is recommended before the registry opens |
 | U-10 | Root threshold | Open; the tooling supports any threshold (`keyset init --root-threshold`) |
 | U-11 | Reproducible builds | The registry rebuilds every package itself, and the record must equal CI's build byte for byte. Builds are reproducible on the same platform but **not across platforms** (macOS arm64 and Linux x86_64 give different hashes for the sample), so CI's `ubuntu-24.04` x86_64 build is the reference, and authors take the record CI derives. There is no independent three-way hash agreement yet |
 | U-12 | Timestamp role or a monthly index | Timestamp role: 7 days of validity, re-signed daily, at most 14 accepted |

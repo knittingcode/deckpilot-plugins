@@ -6,7 +6,8 @@
 #
 # Because pull_request runs the workflow file of the pull request's merge
 # ref, a pull request can change these checks; their result is advisory for
-# changes to .github/, tools/ and schemas/, which need code-owner review.
+# changes to .github/, tools/ and schemas/, which the owner reviews before
+# merging (docs/review-policy.md).
 name: Validate
 
 on:

@@ -232,10 +232,11 @@ compensating controls below are kept for three purposes:
   must have passed for the commit the tag names (`check-required-checks.sh`).
 - **Main ancestry.** The tagged commit must be on `main`, which takes
   changes only through pull requests (*Protect main*: no direct push, no
-  force push, no deletion). The ruleset's code-owner review cannot come
-  from a second person. The administrator merges by the ruleset's
-  pull-request bypass, which could also skip a failing check. This is why
-  the gate checks the required checks again on the tagged commit itself.
+  force push, no deletion, and since 2026-12-17 no bypass actor). There
+  is no second person to approve a pull request, so the ruleset requires
+  no approving review; nobody, the administrator included, can merge past
+  a failing required check without changing the ruleset itself. The gate still checks the required checks
+  again on the tagged commit itself.
   The pinned DeckPilot commit must be on DeckPilot's `main` too
   (`require_on_main`).
 - **Independent reproducible builds.** `build-a` and `build-b` run on
