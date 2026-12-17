@@ -156,16 +156,33 @@ def plugin_api(gitdir, tag):
     if not name:
         raise Problem(f"{tag}: PLUGIN_API = {expr}: neither ApiLevel::new nor a deckpilot_plugin_manifest constant")
     files = git(gitdir, "ls-tree", "-r", "--name-only", tag, "--", MANIFEST_CRATE).split()
-    found = set()
+    # Every `pub const NAME: ApiLevel = EXPR;` of the manifest crate: EXPR is a
+    # literal or another such constant (`PROVIDED_API = KEY_EFFECTS_API`,
+    # DeckPilot #737), possibly path-qualified within the crate.
+    defs = {}
     for path in files:
         if not path.endswith(".rs"):
             continue
         text = git(gitdir, "show", f"{tag}:{path}")
-        for a, b in re.findall(rf"^\s*pub const {name.group(1)}: ApiLevel = ApiLevel::new\((\d+),\s*(\d+)\);", text, re.M):
-            found.add(f"{a}.{b}")
-    if len(found) != 1:
-        raise Problem(f"{tag}: {name.group(1)} resolves to {sorted(found) or 'nothing'} in {MANIFEST_CRATE}")
-    return found.pop()
+        for const, expr in re.findall(r"^\s*pub const ([A-Z0-9_]+): ApiLevel =\s*([^;]+);", text, re.M):
+            defs.setdefault(const, set()).add(" ".join(expr.split()))
+
+    def level(const, seen=()):
+        if const in seen:
+            raise Problem(f"{tag}: {const} is defined in terms of itself in {MANIFEST_CRATE}")
+        exprs = defs.get(const, set())
+        if len(exprs) != 1:
+            raise Problem(f"{tag}: {name.group(1)} resolves to {sorted(exprs) or 'nothing'} in {MANIFEST_CRATE}"
+                          + (f" (through {const})" if const != name.group(1) else ""))
+        expr = next(iter(exprs))
+        lit = re.fullmatch(r"ApiLevel::new\((\d+),\s*(\d+)\)", expr)
+        if lit:
+            return f"{lit.group(1)}.{lit.group(2)}"
+        alias = re.fullmatch(r"(?:(?:crate|self|super|[a-z_][a-z0-9_]*)::)*([A-Z0-9_]+)", expr)
+        if not alias:
+            raise Problem(f"{tag}: {const} = {expr}: neither ApiLevel::new nor an ApiLevel constant of {MANIFEST_CRATE}")
+        return level(alias.group(1), seen + (const,))
+    return level(name.group(1))
 
 
 def sdk_latest_api(text):
