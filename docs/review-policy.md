@@ -1,9 +1,9 @@
 # Review policy
 
 Every change to this repository is a pull request that the owner
-(`@knittingcode`, the code owner of every path) reviews and approves. No
-submission is ever merged automatically, and a passing CI run is necessary
-but not sufficient.
+(`@knittingcode`, the code owner of every path) reviews before it is
+merged. No submission is ever merged automatically, and a passing CI run is
+necessary but not sufficient.
 
 ## Plugin submissions
 
@@ -44,8 +44,8 @@ creating the release tag ([publishing.md](publishing.md)).
 
 ## Changes to tooling, workflows, schemas, keys
 
-These are owner-only (the *Submission rules* path guard refuses them from
-other authors, and CODEOWNERS requires the owner's review). In particular:
+These are owner-only (the *Submission rules* path guard, a required
+check, refuses them from other authors, and only the owner merges). In particular:
 
 - `tools/deckpilot.env`, `schemas/` and `rust-toolchain.toml` move only
   together, to a reviewed DeckPilot commit; *Schemas match DeckPilot*
@@ -56,10 +56,22 @@ other authors, and CODEOWNERS requires the owner's review). In particular:
 
 ## Single maintainer (U-8)
 
-There is one maintainer today. The owner's own pull requests are merged
-through the ruleset's pull-request-only admin bypass after CI passes; the
-design recommends a second maintainer before the registry opens to the
-public (DeckPilot #191, section 19.2).
+There is one maintainer today. GitHub cannot count an approving review of
+the owner's own pull requests: the owner is their author and the only code
+owner. Since 2026-12-17 the *Protect main* ruleset therefore requires no
+approving review, and it has no bypass actor: nobody, the administrator
+included, merges a pull request unless every required check passed on a
+branch that is up to date with `main` and every review thread is resolved,
+and only as a squash merge. Until then the owner's pull requests were
+merged through the ruleset's pull-request-only admin bypass after CI
+passed, which could also have skipped a failing check.
+
+Before one of the owner's pull requests is merged, a review by someone
+other than its implementer (an independent review agent) is recorded in the
+pull request for the exact commit that is merged, and its blocking findings
+are resolved. Community submissions are reviewed by the owner with the
+checklists above. The design still recommends a second maintainer before
+the registry opens to the public (DeckPilot #191, section 19.2).
 
 ## Response times
 

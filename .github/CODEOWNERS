@@ -1,4 +1,6 @@
-# Every change needs the owner's review; the ruleset on main enforces it.
+# The owner reviews every change (docs/review-policy.md). The ruleset on main
+# requires no code-owner approval (single owner, since 2026-12-17); this file
+# names who is responsible for each path.
 *                       @knittingcode
 
 # Called out explicitly: trust configuration, publishing, policy.

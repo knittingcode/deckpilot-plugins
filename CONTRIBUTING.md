@@ -119,7 +119,7 @@ Dependabot (the `dependabot[bot]` account) may only modify
 `website/package-lock.json`. Its other updates are owner-only like
 everything else.
 
-Everything is reviewed by the owner (CODEOWNERS) before it is merged.
+Everything is reviewed by the owner before it is merged.
 
 ## What CI checks
 

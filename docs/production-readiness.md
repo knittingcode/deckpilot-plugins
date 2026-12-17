@@ -53,7 +53,7 @@ step below cannot be done as written until the decision is taken.
 | U-10 | Root threshold: 1-of-2 or 2-of-2 | 1-of-2 in v1 | §2 (how many root keys, `--root-threshold`) |
 | U-12 | Timestamp role, or an index signed monthly for 30 days | Timestamp role | §2 to §5. The workflows implement only the timestamp role (`refresh-timestamp.yml`, environment `registry-timestamp`). Choosing the 30-day index means changing the workflows first. |
 | U-11 | If reproducibility (spike S6) fails: accept "the registry's own trusted job builds it, without three-way hash agreement" | Don't launch without reproducibility | §6, the first publication. Today CI's rebuild must match the committed record byte for byte, but a contributor may copy that record from the CI summary. That is two-way agreement, not three-way. S6 is still open in DeckPilot (`docs/marketplace/spike-findings.md`). |
-| U-8 | Single maintainer: PR-only admin bypass, or a second maintainer | A second maintainer; bypass only for revocations | §3. The ruleset uses the PR-only admin bypass today. `registry-release` has no reviewer (owner's decision of 2026-11-17: unattended publication under tag authority, checked by `publish.yml` `gate`). |
+| U-8 | Single maintainer: PR-only admin bypass, or a second maintainer | A second maintainer; bypass only for revocations | §3. Since 2026-12-17 (owner's decision) *Protect main* requires no approving review and has no bypass actor; an independent review is recorded in each of the owner's pull requests ([review-policy.md](review-policy.md)). `registry-release` has no reviewer (owner's decision of 2026-11-17: unattended publication under tag authority, checked by `publish.yml` `gate`). |
 | B6 | Reserve the `deckpilot` publisher in the registry | **Decided** (DeckPilot #311, `70490125`; in the pinned commit) | §2.4: the first key set must carry the first-party authorization (`keyset init --first-party`); a client that predates the field refuses it, so it cannot be added later without risk. A registry serves `deckpilot.*` only when the root-signed key set carries `"first_party": {"namespaces": ["deckpilot"]}` **and** the index lists the publisher `deckpilot` verified (`registry/publishers/knittingcode.json`, committed). `package` and `add-version` need `--first-party` for `deckpilot.*` (the tools here pass it). The plugins the application bundles (`deckpilot.docker`, `deckpilot.git`, `deckpilot.github`, `deckpilot.gitlab`, `deckpilot.jira`, `deckpilot.notifications`, `deckpilot.projects`, `deckpilot.workflows`, `deckpilot.workspace`) are refused from any registry. *Submission rules* still refuses every reserved id in community pull requests; the owner (login and id) may change `deckpilot.*` records. |
 | B7 | When a legacy built-in implementation may be removed (module-migration §5.7) | (open) | Not the first publication. It decides when a registry-delivered first-party plugin can replace a built-in module (migration step P12). |
 | U-1 | Engine build: Javy plugin API or an own rquickjs build | Decide by size, start-up and maintenance cost | Not the first publication. The registry accepts only ABI 1 WebAssembly modules built from Rust (`schemas/inputs/build-recipe.schema.json`). U-1 decides whether and how JavaScript plugins come later, and with them a new recipe kind. |
@@ -69,9 +69,9 @@ step below cannot be done as written until the decision is taken.
    - default `GITHUB_TOKEN` permissions read-only, and it cannot approve
      pull requests;
    - squash merges only;
-   - the rulesets "Protect main" (the six required checks, code-owner
-     review, PR-only admin bypass) and "Protect tags" (only the admin
-     creates, moves or deletes tags).
+   - the rulesets "Protect main" (the required checks, strict; since
+     2026-12-17 no approving review and no bypass actor) and "Protect
+     tags" (only the admin creates, moves or deletes tags).
 
 ## 2. Key ceremony
 

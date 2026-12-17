@@ -115,13 +115,16 @@ Runs on the pull request with no secrets and a read-only token:
 - *actionlint and zizmor* (workflow *Workflow lint*).
 
 A pull request can change the workflow it runs, so these results are
-advisory for changes to `.github/`, `tools/` and `schemas/`; code-owner
-review is what protects them.
+advisory for changes to `.github/`, `tools/` and `schemas/`; the owner's
+review before merging is what protects them.
 
 ## 3. Review and merge (owner)
 
 See [review-policy.md](review-policy.md). Merges are squash merges into
-`main` after an approving code-owner review. Merging publishes nothing.
+`main` after the owner's review, once every required check has passed. The
+ruleset enforces the checks, squash merges and resolved review threads,
+with no bypass; it requires no approving review (single owner, see
+review-policy.md). Merging publishes nothing.
 
 ## 4. Publication (owner, `publish.yml`)
 
