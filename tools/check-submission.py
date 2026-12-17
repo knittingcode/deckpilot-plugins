@@ -59,8 +59,8 @@ Reads both trees with git; never runs anything from the pull request.
 * Writes the permission diff of every new version against the previous one
   to the job summary.
 
-Advisory: a pull request can edit this file and the workflow. CODEOWNERS
-review and the checks on main are authoritative.
+Advisory: a pull request can edit this file and the workflow. The owner's
+review before merging and the checks on main are authoritative.
 """
 
 import argparse
@@ -88,7 +88,7 @@ DEPENDENCY_FIELDS = ("dependencies", "devDependencies", "optionalDependencies", 
 USER_LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$")
 # The only publisher record that may own the namespace `deckpilot`.
 FIRST_PARTY_OWNER = ("knittingcode", 109468044)
-# Documentation anyone may propose (still code-owner reviewed). The policy
+# Documentation anyone may propose (still reviewed by the owner). The policy
 # documents (SECURITY.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md) are not here.
 DOC_PATHS = {"README.md", "plugins/README.md", "registry/README.md"}
 # DeckPilot's RESERVED_PUBLISHERS (crates/deckpilot-plugin-manifest/src/

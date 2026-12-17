@@ -144,9 +144,14 @@ they are enforced offline from then on.
 
 ## Repository protections this relies on
 
-- Ruleset on `main`: pull request required, squash only, linear history,
-  approving code-owner review of the latest push, no force push or deletion.
-  The admin may bypass only through a pull request.
+- Ruleset on `main`: pull request required, every required check passed
+  on an up-to-date branch, review threads resolved, squash only, linear
+  history, no force push or deletion, and no bypass actor (since
+  2026-12-17; before, the admin could bypass through a pull request). It
+  requires no approving review: there is one maintainer, who reviews every
+  change before merging ([review-policy.md](review-policy.md)). The admin
+  could still change the ruleset itself; GitHub records that in the audit
+  log.
 - Ruleset on tags: creating, updating and deleting any tag is restricted to
   the admin role, so only the owner can start `publish.yml`.
 - `registry-release` deploys only for tags `*--v*`, administrators cannot

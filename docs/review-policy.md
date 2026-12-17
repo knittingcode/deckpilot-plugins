@@ -45,7 +45,7 @@ creating the release tag ([publishing.md](publishing.md)).
 ## Changes to tooling, workflows, schemas, keys
 
 These are owner-only (the *Submission rules* path guard, a required
-check, refuses them from other authors, and only the owner merges). In particular:
+check, refuses them from other authors; only the owner merges). In particular:
 
 - `tools/deckpilot.env`, `schemas/` and `rust-toolchain.toml` move only
   together, to a reviewed DeckPilot commit; *Schemas match DeckPilot*
@@ -62,7 +62,8 @@ owner. Since 2026-12-17 the *Protect main* ruleset therefore requires no
 approving review, and it has no bypass actor: nobody, the administrator
 included, merges a pull request unless every required check passed on a
 branch that is up to date with `main` and every review thread is resolved,
-and only as a squash merge. Until then the owner's pull requests were
+and only as a squash merge (unless the ruleset itself is changed, which
+GitHub records in the audit log). Until then the owner's pull requests were
 merged through the ruleset's pull-request-only admin bypass after CI
 passed, which could also have skipped a failing check.
 

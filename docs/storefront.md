@@ -262,8 +262,8 @@ refuse it.
 
 These checks run the pull request's own code (a pull request can change
 `tools/` and the workflow), so for a pull request from outside they are
-advisory; the gate is the owner's code-owner review that the ruleset on
-`main` requires.
+advisory; the gate is the owner's review before merging
+([review-policy.md](review-policy.md)): only the owner merges into `main`.
 
 ## Workflow
 

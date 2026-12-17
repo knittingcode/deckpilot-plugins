@@ -235,7 +235,7 @@ compensating controls below are kept for three purposes:
   force push, no deletion, and since 2026-12-17 no bypass actor). There
   is no second person to approve a pull request, so the ruleset requires
   no approving review; nobody, the administrator included, can merge past
-  a failing required check. The gate still checks the required checks
+  a failing required check without changing the ruleset itself. The gate still checks the required checks
   again on the tagged commit itself.
   The pinned DeckPilot commit must be on DeckPilot's `main` too
   (`require_on_main`).
