@@ -23,7 +23,7 @@
 [package]
 name = "deckpilot-projects"
 description = "DeckPilot's first-party Projects plugin: switch and inspect the active project"
-version = "0.3.0"
+version = "0.3.1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

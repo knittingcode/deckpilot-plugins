@@ -11,7 +11,7 @@ The eleven plugins DeckPilot bundles, as this repository builds, signs and
 | --- | --- |
 | DeckPilot version (pin) | 0.22.1 |
 | Plugin API | 1.15 |
-| DeckPilot commit (`tools/deckpilot.env`) | `4c1dec0e8d30896b4260a787c03d97c5ad94e54e` |
+| DeckPilot commit (`tools/deckpilot.env`) | `aefaa9c91a5ff4b653498eb872f698cc8e5fe6df` |
 | SDK pin (`official/Cargo.toml` rev) | `8dc27d5a52d0fd9407644fc9562840f458063373` |
 | Publisher keys pinned in DeckPilot | 2 (threshold 2): `BDCDC80985EB60B5`, `8C3C4E42700FA702` |
 | Privileged-kinds gate | open |
@@ -19,17 +19,17 @@ The eleven plugins DeckPilot bundles, as this repository builds, signs and
 
 | Plugin | Source | Version | Shipped in DeckPilot | `engines.deckpilot` | `engines.pluginApi` | Permissions | Dependencies | Signature | Marketplace |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `deckpilot.docker` | `official/docker` | 0.1.1 | 0.1.1 | `>=0.9.0 <1.0.0` | `^1.9` | `tools(docker)*`, `resources*`, `profile`, `device` | `deckpilot.projects` `>=0.1.0 <1.0.0` (optional) | no signed release | no: privileged (bundled in DeckPilot only) |
-| `deckpilot.git` | `official/git` | 0.1.1 | 0.1.1 | `>=0.9.0 <1.0.0` | `^1.9` | `tools(git)*`, `resources*`, `profile`, `device` | `deckpilot.projects` `>=0.1.0 <1.0.0` (optional) | no signed release | no: privileged (bundled in DeckPilot only) |
-| `deckpilot.github` | `official/github` | 0.2.1 | 0.2.1 | `>=0.6.0 <1.0.0` | `^1.0` | `network`, `credentials`, `openUrl` | none | 0.2.1: verified, pinned keys (8f3f9b211a1f2bad, 98a1f76b2dddce87) | yes, 0.2.1 (DeckPilot >= 0.11.0) |
-| `deckpilot.gitlab` | `official/gitlab` | 0.1.2 | 0.1.2 | `>=0.6.0 <1.0.0` | `^1.0` | `network`, `credentials`, `openUrl` | none | 0.1.2: verified, pinned keys (8f3f9b211a1f2bad, 98a1f76b2dddce87) | yes, 0.1.2 (DeckPilot >= 0.11.0) |
-| `deckpilot.jira` | `official/jira` | 0.1.2 | 0.1.2 | `>=0.6.0 <1.0.0` | `^1.0` | `network`, `credentials`, `openUrl` | none | 0.1.2: verified, pinned keys (8f3f9b211a1f2bad, 98a1f76b2dddce87) | yes, 0.1.2 (DeckPilot >= 0.11.0) |
-| `deckpilot.key-effects` | `official/key-effects` | 0.1.0 | 0.1.0 | `>=0.22.0 <1.0.0` | `^1.15` | `keyEffects` | none | no signed release | no: bundled in DeckPilot only |
-| `deckpilot.notifications` | `official/notifications` | 0.1.2 | 0.1.2 | `>=0.6.0 <1.0.0` | `^1.0` | `notifications` | none | 0.1.2: verified, pinned keys (8f3f9b211a1f2bad, 98a1f76b2dddce87) | yes, 0.1.2 (DeckPilot >= 0.11.0) |
-| `deckpilot.projects` | `official/projects` | 0.3.0 | 0.3.0 | `>=0.16.0 <1.0.0` | `^1.13` | `projectContext*`, `resources*`, `profile`, `hostViews*` | none | no signed release | no: privileged (bundled in DeckPilot only) |
-| `deckpilot.scripts` | `official/scripts` | 0.1.0 | 0.1.0 | `>=0.16.0 <1.0.0` | `^1.14` | `scripts*`, `hostViews*` | none | no signed release | no: privileged (bundled in DeckPilot only) |
-| `deckpilot.workflows` | `official/workflows` | 0.1.1 | 0.1.1 | `>=0.10.0 <1.0.0` | `^1.9` | `hostViews*` | none | no signed release | no: privileged (bundled in DeckPilot only) |
-| `deckpilot.workspace` | `official/workspace` | 0.1.1 | 0.1.1 | `>=0.10.0 <1.0.0` | `^1.9` | `resources*`, `openUrl`, `profile` | `deckpilot.projects` `>=0.1.0 <1.0.0` (optional) | no signed release | no: privileged (bundled in DeckPilot only) |
+| `deckpilot.docker` | `official/docker` | 0.1.2 | 0.1.1 | `>=0.9.0 <1.0.0` | `^1.9` | `tools(docker)*`, `resources*`, `profile`, `device` | `deckpilot.projects` `>=0.1.0 <1.0.0` (optional) | no signed release | no: privileged (bundled in DeckPilot only) |
+| `deckpilot.git` | `official/git` | 0.1.2 | 0.1.1 | `>=0.9.0 <1.0.0` | `^1.9` | `tools(git)*`, `resources*`, `profile`, `device` | `deckpilot.projects` `>=0.1.0 <1.0.0` (optional) | no signed release | no: privileged (bundled in DeckPilot only) |
+| `deckpilot.github` | `official/github` | 0.2.2 | 0.2.1 | `>=0.6.0 <1.0.0` | `^1.0` | `network`, `credentials`, `openUrl` | none | 0.2.1: verified, pinned keys (8f3f9b211a1f2bad, 98a1f76b2dddce87) | yes, 0.2.1 (DeckPilot >= 0.11.0) |
+| `deckpilot.gitlab` | `official/gitlab` | 0.1.3 | 0.1.2 | `>=0.6.0 <1.0.0` | `^1.0` | `network`, `credentials`, `openUrl` | none | 0.1.2: verified, pinned keys (8f3f9b211a1f2bad, 98a1f76b2dddce87) | yes, 0.1.2 (DeckPilot >= 0.11.0) |
+| `deckpilot.jira` | `official/jira` | 0.1.3 | 0.1.2 | `>=0.6.0 <1.0.0` | `^1.0` | `network`, `credentials`, `openUrl` | none | 0.1.2: verified, pinned keys (8f3f9b211a1f2bad, 98a1f76b2dddce87) | yes, 0.1.2 (DeckPilot >= 0.11.0) |
+| `deckpilot.key-effects` | `official/key-effects` | 0.1.1 | 0.1.0 | `>=0.22.0 <1.0.0` | `^1.15` | `keyEffects` | none | no signed release | no: bundled in DeckPilot only |
+| `deckpilot.notifications` | `official/notifications` | 0.1.3 | 0.1.2 | `>=0.6.0 <1.0.0` | `^1.0` | `notifications` | none | 0.1.2: verified, pinned keys (8f3f9b211a1f2bad, 98a1f76b2dddce87) | yes, 0.1.2 (DeckPilot >= 0.11.0) |
+| `deckpilot.projects` | `official/projects` | 0.3.1 | 0.3.0 | `>=0.16.0 <1.0.0` | `^1.13` | `projectContext*`, `resources*`, `profile`, `hostViews*` | none | no signed release | no: privileged (bundled in DeckPilot only) |
+| `deckpilot.scripts` | `official/scripts` | 0.1.1 | 0.1.0 | `>=0.16.0 <1.0.0` | `^1.14` | `scripts*`, `hostViews*` | none | no signed release | no: privileged (bundled in DeckPilot only) |
+| `deckpilot.workflows` | `official/workflows` | 0.1.2 | 0.1.1 | `>=0.10.0 <1.0.0` | `^1.9` | `hostViews*` | none | no signed release | no: privileged (bundled in DeckPilot only) |
+| `deckpilot.workspace` | `official/workspace` | 0.1.2 | 0.1.1 | `>=0.10.0 <1.0.0` | `^1.9` | `resources*`, `openUrl`, `profile` | `deckpilot.projects` `>=0.1.0 <1.0.0` (optional) | no signed release | no: privileged (bundled in DeckPilot only) |
 
 `*` a plugin API 1.9 privileged kind: a signed artifact may carry it only exactly as the
 reviewed privileged policy lists it, with the gate open, and such a plugin never has a

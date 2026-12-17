@@ -4,10 +4,10 @@
     {
       "id": "deckpilot.docker",
       "path": "docker",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "files": {
-        "Cargo.toml": "548d1ce886e57c6471036f97fdd0886b5bc07ccdba516572eeee0f1e3960245e",
-        "manifest.json": "51e739be7aa9553da0b51c07e64e41bf6ff83bbe96831d0a4d3faf9f35eb46d0",
+        "Cargo.toml": "1fffaad0536309068a7ffa434e5b8a61da76af6bdf8f5b16cf6e58e40d06b041",
+        "manifest.json": "0f3f6b89a55a7b24fe9a9fafd9219a3c2ae420132bbbdc8d43d29dd174fbfc15",
         "src/cli.rs": "dd58dc065b600d09d0302d8072ed08c774c60251d9cb7a6c290a054b9f808770",
         "src/lib.rs": "4874e289421e618e5cda8534b1ceb8d8ae3bf0019b65d134e59c35c586ab4256",
         "src/state.rs": "8469b5e49062e07477d711c281808c2cb772e6dc1304fe49a03c74a65abb50db",
@@ -17,10 +17,10 @@
     {
       "id": "deckpilot.git",
       "path": "git",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "files": {
-        "Cargo.toml": "1e2aa276ef05bf8db24890aeaa76cf8291a8e5b702ec51e0f33a285ea12c996f",
-        "manifest.json": "9a603f62cd0a4b8ce065c5e0c56144ccf608bd1c3869a43c3d3f6fb124270952",
+        "Cargo.toml": "dc00d03afc4e01c474c744e6ff0a45589269df1a864aa0326d4b426eee0510b0",
+        "manifest.json": "adbf5dee8ae358c52c5dd2201bcd6422d12b1286a8e251ffe2fca49b4478b94c",
         "src/lib.rs": "8c99853dea68b79ef328d4ee27d1f93088071105c719a35544c9c5fc0bbe9500",
         "src/porcelain.rs": "6406db1fdd52d5fb0183409a77a875faffd0be71bca143b375881ea0972b0c7b",
         "src/state.rs": "2fa082a7c1e7e2d6e8d18b1068794972175b07af21467f6b9f03e5f27fc773bf",
@@ -30,10 +30,10 @@
     {
       "id": "deckpilot.projects",
       "path": "projects",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "files": {
-        "Cargo.toml": "bfddef63615afce2e4d98aaf08a0ef521dc4f39e4f42db67e15b2cd4922eef4d",
-        "manifest.json": "85e410417e1b4c73ed11bfb0935875a27bb9abb34a464be1dc20d87dac4d588c",
+        "Cargo.toml": "57fb462aeab454fb5087ca6fcc974b172b7894573f1ed1392a6f25aea8270b41",
+        "manifest.json": "f1068a6a71d7257556b65617dc2ccc1cbb72274afe5693396757fec69f59225e",
         "src/contract.rs": "da77ef44ffe787c5bd15c76898da9eb3c1183e74a54d3d4a767c1912ce7d15c3",
         "src/lib.rs": "b56a6855bf9351aa8055884707c5bf9538f118f2c6515d7d0bbbcae843785de8",
         "src/open.rs": "fc82eada3ebfa77c1cad6c68bd5d98061dd17b0fd59e4536642eb5f2caabe0bf",
@@ -43,10 +43,10 @@
     {
       "id": "deckpilot.scripts",
       "path": "scripts",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "files": {
-        "Cargo.toml": "cdf9fe40261c44e6141e800e0b06a60143bf7841b361e4dc1bfbd8be830a5e7c",
-        "manifest.json": "0a7a63ba3d02932cd5c636b00d841cdb455a6809845d33cc5d8230352e887ef3",
+        "Cargo.toml": "626cafe11e2eac9df139718215a705a2a1ad880c6680b10e0b9cfcafdff6d43d",
+        "manifest.json": "f6ddd3ae52fab58a9809106e3d8b015835a1e7a1232b3a955e0f86ca272c7ea8",
         "src/api/base64.rs": "e17aeac978345dd20d2f6fe86335ead0a5caad9cd269b338c326f6f7a8c09373",
         "src/api/confirm.rs": "16749bfdc4534ec188c23e07a7622380417529389e4f018e49800ccc7ada70f3",
         "src/api/fs.rs": "88902e6ffccbef59c1d591d779bec988c0b31944f1f1e9bbafddb56c533bf225",
@@ -73,10 +73,10 @@
     {
       "id": "deckpilot.workflows",
       "path": "workflows",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "files": {
-        "Cargo.toml": "30584e9a31d42d85e70fa651c9b198ad01df7019b68a2ca488c292719c470b82",
-        "manifest.json": "2dffd32e3d9731b2bea3b3dc2421a3a240655fb08af23b0625dfad7a1291f79a",
+        "Cargo.toml": "0e5e1ccd81312f8460db3215e9778e99663d65f3be3b7c892d6bc4886cf932d0",
+        "manifest.json": "b2ccb57a7355c2dbc65041b461ee835dfc32098ef5b9113356159add257c4f78",
         "src/lib.rs": "9fba960ef24b8ff7e14c6b3e569c5198cee2399e375851a2fe400759ce34e699",
         "src/tests.rs": "f6eb1f75863956c82a565e5399de3dce3a2ade8729910c07062ef2660bce2d53"
       }
@@ -84,10 +84,10 @@
     {
       "id": "deckpilot.workspace",
       "path": "workspace",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "files": {
-        "Cargo.toml": "6db91ddd0ef5975778c3bfdb54edeaf1013ae9d28f3e3c9214e468d179effa4c",
-        "manifest.json": "d722832751bbabd091101c519a807bc9a4d4e5249b08f648d8515924a3433a64",
+        "Cargo.toml": "a14b851d89eade56fb8e9795b728d1de1759fa61d34ccd838a4a0100e97b7ae9",
+        "manifest.json": "55c331fe5ca747d5f86458e5cb8062784d9b761006e59efceafe67b8209fcde4",
         "src/contract.rs": "15c6fd6b02a4f2f47ae9200ad324941b6976e1839c0831232c580286ce95b7ec",
         "src/lib.rs": "96502597973216b4ce55bb702d0d8c4c044971273d56956e0c41ae89d4ab55ba",
         "src/tests.rs": "9b2e7b9ea3ecd62015cb544c1cb08c5f057fe5af51acbbbaef704ed6df82d799"

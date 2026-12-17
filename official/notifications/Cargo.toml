@@ -11,7 +11,7 @@
 [package]
 name = "deckpilot-notifications"
 description = "DeckPilot's first-party Notifications plugin: notifications and run summaries from workflows"
-version = "0.1.2"
+version = "0.1.3"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

@@ -12,7 +12,7 @@
 [package]
 name = "deckpilot-key-effects"
 description = "DeckPilot's first-party Key Effects plugin: a running pulse and success, failure or cancelled flashes on the key that started a workflow"
-version = "0.1.0"
+version = "0.1.1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

@@ -1,7 +1,7 @@
 [package]
 name = "deckpilot-scripts"
 description = "DeckPilot's first-party Scripts plugin: user JavaScript in a sandboxed QuickJS runtime"
-version = "0.1.0"
+version = "0.1.1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

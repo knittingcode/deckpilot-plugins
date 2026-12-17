@@ -19,7 +19,7 @@
 [package]
 name = "deckpilot-workflows"
 description = "DeckPilot's first-party Workflows plugin: the app's Workflows screen"
-version = "0.1.1"
+version = "0.1.2"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
