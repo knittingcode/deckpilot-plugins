@@ -205,6 +205,24 @@ case("tags: PLUGIN_API naming a manifest-crate constant",
 case("tags: a constant that does not resolve",
      tags_case("const PLUGIN_API: ApiLevel = deckpilot_plugin_manifest::NOPE;\n", {}, None), "resolves to nothing")
 case("tags: no PLUGIN_API", tags_case("fn main() {}\n", {}, None), "no PLUGIN_API")
+case("tags: a manifest-crate constant naming another one (PROVIDED_API = KEY_EFFECTS_API)",
+     tags_case("const PLUGIN_API: ApiLevel = deckpilot_plugin_manifest::PROVIDED_API;\n",
+               {"lib.rs": "pub const PROVIDED_API: ApiLevel = KEY_EFFECTS_API;\n",
+                "key_effects.rs": "pub const KEY_EFFECTS_API: ApiLevel = ApiLevel::new(1, 15);\n"}, R))
+case("tags: a path-qualified alias",
+     tags_case("const PLUGIN_API: ApiLevel = deckpilot_plugin_manifest::PROVIDED_API;\n",
+               {"lib.rs": "pub const PROVIDED_API: ApiLevel = key_effects::KEY_EFFECTS_API;\n",
+                "key_effects.rs": "pub const KEY_EFFECTS_API: ApiLevel = ApiLevel::new(1, 15);\n"}, R))
+case("tags: an alias to a constant that does not exist",
+     tags_case("const PLUGIN_API: ApiLevel = deckpilot_plugin_manifest::PROVIDED_API;\n",
+               {"lib.rs": "pub const PROVIDED_API: ApiLevel = NOPE;\n"}, None), "resolves to nothing")
+case("tags: an alias cycle",
+     tags_case("const PLUGIN_API: ApiLevel = deckpilot_plugin_manifest::A;\n",
+               {"lib.rs": "pub const A: ApiLevel = B;\npub const B: ApiLevel = A;\n"}, None), "in terms of itself")
+case("tags: two definitions of one constant",
+     tags_case("const PLUGIN_API: ApiLevel = deckpilot_plugin_manifest::A;\n",
+               {"a.rs": "pub const A: ApiLevel = ApiLevel::new(1, 14);\n",
+                "b.rs": "pub const A: ApiLevel = ApiLevel::new(1, 15);\n"}, None), "resolves to")
 
 print(f"sync-docs: {passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)
