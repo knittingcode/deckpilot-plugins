@@ -1,0 +1,51 @@
+{
+  "tag": "deckpilot.notifications--v0.1.3",
+  "release": "https://github.com/knittingcode/deckpilot-plugins/releases/tag/deckpilot.notifications--v0.1.3",
+  "commit": "94d8ea8b74e691dd92b85b118ee429af2babf1b6",
+  "publishedAt": "2026-12-17T13:51:49Z",
+  "package": {
+    "name": "deckpilot.notifications-0.1.3.dpplugin",
+    "sha256": "b85bdff5598ade3419f6cd52c2f450e780869e4af921835576ca13bdfc9c8f5f",
+    "size": 94113
+  },
+  "signatures": [
+    {
+      "name": "deckpilot.notifications-0.1.3.dpplugin.8C3C4E42700FA702.minisig",
+      "keyId": "8C3C4E42700FA702",
+      "sha256": "10d6d0d4efff911e52d8c9311301ee554377914abab79923140e2413aa96242c"
+    },
+    {
+      "name": "deckpilot.notifications-0.1.3.dpplugin.BDCDC80985EB60B5.minisig",
+      "keyId": "BDCDC80985EB60B5",
+      "sha256": "3478d1b58f98f8cd3cd72d8b7330a6aedf33d2ec097b0f9d6b864d220659c308"
+    }
+  ],
+  "verification": {
+    "keys": "pinned",
+    "signers": [
+      "8f3f9b211a1f2bad",
+      "98a1f76b2dddce87"
+    ],
+    "signerKeyIds": [
+      "8C3C4E42700FA702",
+      "BDCDC80985EB60B5"
+    ],
+    "deckpilot": "0.22.1",
+    "pluginApi": "1.15",
+    "deckpilotCommit": "64357be3d7814ea1a454f6498b8ae61c618fedcc",
+    "platforms": [
+      "macos",
+      "windows",
+      "linux"
+    ]
+  },
+  "names": {
+    "en": "Notifications",
+    "pl": "Notifications"
+  },
+  "descriptions": {
+    "en": "Notifications from workflows on the desktop and in the status bar, and a summary of how a workflow went.",
+    "pl": "Notifications from workflows on the desktop and in the status bar, and a summary of how a workflow went."
+  },
+  "dependencies": []
+}

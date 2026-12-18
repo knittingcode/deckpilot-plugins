@@ -1,0 +1,58 @@
+{
+  "version": "0.2.2",
+  "published_at": "2026-12-17T13:51:39Z",
+  "engines": {
+    "deckpilot": ">=0.6.0 <1.0.0",
+    "pluginApi": "^1.0",
+    "sdk": "0.1.0"
+  },
+  "permissions": [
+    {
+      "hosts": [
+        "api.github.com"
+      ],
+      "justification": "Reads your user, repositories, pull requests, review requests and checks from the GitHub API, or the GitHub Enterprise API you enter. Only reads; never changes anything on GitHub.",
+      "kind": "network",
+      "methods": [
+        "GET"
+      ],
+      "userOrigins": [
+        {
+          "pathPrefix": true,
+          "privateNetwork": true,
+          "setting": "apiUrl"
+        }
+      ]
+    },
+    {
+      "justification": "Sends your GitHub token to api.github.com or the GitHub Enterprise API you entered and allowed, and nowhere else, to read what the token may see.",
+      "kind": "credentials",
+      "refs": [
+        "token"
+      ]
+    },
+    {
+      "hosts": [
+        "github.com"
+      ],
+      "justification": "Opens a repository, a pull request or another GitHub page in your browser when you run Open on GitHub.",
+      "kind": "openUrl",
+      "userOrigins": [
+        "apiUrl"
+      ]
+    }
+  ],
+  "manifest_sha256": "9e1d3fb5a8da476e9fa9fec93c746802a6be6ac3a1aa23c89a77600e37627d65",
+  "source": {
+    "repository": "knittingcode/deckpilot-plugins",
+    "tag": "deckpilot.github--v0.2.2",
+    "commit": "94d8ea8b74e691dd92b85b118ee429af2babf1b6",
+    "path": "official/github"
+  },
+  "package": {
+    "url": "https://github.com/knittingcode/deckpilot-plugins/releases/download/deckpilot.github--v0.2.2/deckpilot.github-0.2.2.dpplugin",
+    "sha256": "f9eacce922d5d048116f16ec9220881d93d34bd9c5e73d18bc8deaf7bb9f194c",
+    "size": 121242
+  },
+  "builder": "1.0.0"
+}

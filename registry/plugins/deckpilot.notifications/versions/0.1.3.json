@@ -1,0 +1,33 @@
+{
+  "version": "0.1.3",
+  "published_at": "2026-12-17T13:51:49Z",
+  "engines": {
+    "deckpilot": ">=0.11.0 <1.0.0",
+    "pluginApi": "^1.0",
+    "sdk": "0.1.0"
+  },
+  "permissions": [
+    {
+      "justification": "Shows the notifications and run summaries your workflows ask for, where you choose in this plugin's settings.",
+      "kind": "notifications",
+      "routing": {
+        "desktop": "desktop",
+        "minimumSeverity": "minimumSeverity",
+        "statusBar": "statusBar"
+      }
+    }
+  ],
+  "manifest_sha256": "81368ffd35bc6ad0be3a34694bcd565170f8724ff0f3c39a3e3e1444c13dbe3f",
+  "source": {
+    "repository": "knittingcode/deckpilot-plugins",
+    "tag": "deckpilot.notifications--v0.1.3",
+    "commit": "94d8ea8b74e691dd92b85b118ee429af2babf1b6",
+    "path": "official/notifications"
+  },
+  "package": {
+    "url": "https://github.com/knittingcode/deckpilot-plugins/releases/download/deckpilot.notifications--v0.1.3/deckpilot.notifications-0.1.3.dpplugin",
+    "sha256": "b85bdff5598ade3419f6cd52c2f450e780869e4af921835576ca13bdfc9c8f5f",
+    "size": 94113
+  },
+  "builder": "1.0.0"
+}
