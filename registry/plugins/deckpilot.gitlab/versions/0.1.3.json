@@ -1,0 +1,58 @@
+{
+  "version": "0.1.3",
+  "published_at": "2026-12-17T13:51:24Z",
+  "engines": {
+    "deckpilot": ">=0.11.0 <1.0.0",
+    "pluginApi": "^1.0",
+    "sdk": "0.1.0"
+  },
+  "permissions": [
+    {
+      "hosts": [
+        "gitlab.com"
+      ],
+      "justification": "Reads your user, projects, merge requests and pipelines from GitLab.com or the GitLab you enter. Only reads; never changes anything on GitLab.",
+      "kind": "network",
+      "methods": [
+        "GET"
+      ],
+      "userOrigins": [
+        {
+          "pathPrefix": true,
+          "privateNetwork": true,
+          "setting": "apiUrl"
+        }
+      ]
+    },
+    {
+      "justification": "Sends your GitLab token to gitlab.com or the GitLab you entered and allowed, and nowhere else, to read what the token may see.",
+      "kind": "credentials",
+      "refs": [
+        "token"
+      ]
+    },
+    {
+      "hosts": [
+        "gitlab.com"
+      ],
+      "justification": "Opens a project, a merge request or another GitLab page in your browser when you run Open on GitLab.",
+      "kind": "openUrl",
+      "userOrigins": [
+        "apiUrl"
+      ]
+    }
+  ],
+  "manifest_sha256": "c70a82ed6498b8a6540359b594587e457b8e8df1324348f66d398df690ca8ded",
+  "source": {
+    "repository": "knittingcode/deckpilot-plugins",
+    "tag": "deckpilot.gitlab--v0.1.3",
+    "commit": "94d8ea8b74e691dd92b85b118ee429af2babf1b6",
+    "path": "official/gitlab"
+  },
+  "package": {
+    "url": "https://github.com/knittingcode/deckpilot-plugins/releases/download/deckpilot.gitlab--v0.1.3/deckpilot.gitlab-0.1.3.dpplugin",
+    "sha256": "4929c324184aa497488beb4778b586caff866911b9c049e5bdde87ca4a815745",
+    "size": 126268
+  },
+  "builder": "1.0.0"
+}

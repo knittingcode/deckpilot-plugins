@@ -1,0 +1,51 @@
+{
+  "tag": "deckpilot.github--v0.2.2",
+  "release": "https://github.com/knittingcode/deckpilot-plugins/releases/tag/deckpilot.github--v0.2.2",
+  "commit": "94d8ea8b74e691dd92b85b118ee429af2babf1b6",
+  "publishedAt": "2026-12-17T13:51:39Z",
+  "package": {
+    "name": "deckpilot.github-0.2.2.dpplugin",
+    "sha256": "f9eacce922d5d048116f16ec9220881d93d34bd9c5e73d18bc8deaf7bb9f194c",
+    "size": 121242
+  },
+  "signatures": [
+    {
+      "name": "deckpilot.github-0.2.2.dpplugin.8C3C4E42700FA702.minisig",
+      "keyId": "8C3C4E42700FA702",
+      "sha256": "e2db60722f86d621a72517db5fbeecaa52ccdf43cd9485ab212dc99b89235a11"
+    },
+    {
+      "name": "deckpilot.github-0.2.2.dpplugin.BDCDC80985EB60B5.minisig",
+      "keyId": "BDCDC80985EB60B5",
+      "sha256": "5dc35cc68c944949b6dfa08958d05ed63cc7f25f0e8d8799a1579adffda24457"
+    }
+  ],
+  "verification": {
+    "keys": "pinned",
+    "signers": [
+      "8f3f9b211a1f2bad",
+      "98a1f76b2dddce87"
+    ],
+    "signerKeyIds": [
+      "8C3C4E42700FA702",
+      "BDCDC80985EB60B5"
+    ],
+    "deckpilot": "0.22.1",
+    "pluginApi": "1.15",
+    "deckpilotCommit": "64357be3d7814ea1a454f6498b8ae61c618fedcc",
+    "platforms": [
+      "macos",
+      "windows",
+      "linux"
+    ]
+  },
+  "names": {
+    "en": "GitHub",
+    "pl": "GitHub"
+  },
+  "descriptions": {
+    "en": "Pull requests, review requests, checks and repositories from GitHub or GitHub Enterprise Server. Read-only.",
+    "pl": "Pull requests, review requests, checks and repositories from GitHub or GitHub Enterprise Server. Read-only."
+  },
+  "dependencies": []
+}

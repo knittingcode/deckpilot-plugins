@@ -1,0 +1,51 @@
+{
+  "tag": "deckpilot.jira--v0.1.3",
+  "release": "https://github.com/knittingcode/deckpilot-plugins/releases/tag/deckpilot.jira--v0.1.3",
+  "commit": "94d8ea8b74e691dd92b85b118ee429af2babf1b6",
+  "publishedAt": "2026-12-17T13:52:47Z",
+  "package": {
+    "name": "deckpilot.jira-0.1.3.dpplugin",
+    "sha256": "1f2baff8de3dcb9272a35fcbd2959f98e1aea74679ef8a83d98b0dff5ae00b85",
+    "size": 117603
+  },
+  "signatures": [
+    {
+      "name": "deckpilot.jira-0.1.3.dpplugin.8C3C4E42700FA702.minisig",
+      "keyId": "8C3C4E42700FA702",
+      "sha256": "a1afea308f177b01163042971e720f93a321e138ebe456030fddafbb140a0a76"
+    },
+    {
+      "name": "deckpilot.jira-0.1.3.dpplugin.BDCDC80985EB60B5.minisig",
+      "keyId": "BDCDC80985EB60B5",
+      "sha256": "c1aecd3110e5f9ff5c8f3f3e943f7f8c093b63e8ea33f62fb98d3124790a3e13"
+    }
+  ],
+  "verification": {
+    "keys": "pinned",
+    "signers": [
+      "8f3f9b211a1f2bad",
+      "98a1f76b2dddce87"
+    ],
+    "signerKeyIds": [
+      "8C3C4E42700FA702",
+      "BDCDC80985EB60B5"
+    ],
+    "deckpilot": "0.22.1",
+    "pluginApi": "1.15",
+    "deckpilotCommit": "64357be3d7814ea1a454f6498b8ae61c618fedcc",
+    "platforms": [
+      "macos",
+      "windows",
+      "linux"
+    ]
+  },
+  "names": {
+    "en": "Jira",
+    "pl": "Jira"
+  },
+  "descriptions": {
+    "en": "Issues assigned to you, saved filters and single issues from Jira Cloud or Data Center. Read-only.",
+    "pl": "Issues assigned to you, saved filters and single issues from Jira Cloud or Data Center. Read-only."
+  },
+  "dependencies": []
+}
